@@ -1,9 +1,15 @@
-name: ElementGems
+name: ElementalGems
 version: 1.0.0
-main: com.elementgems.ElementGemsPlugin
+main: com.elementalgems.ElementalGemsPlugin
 api-version: '26.1'
-description: Custom 24 Element Gems SMP Plugin
+description: 24 Elemental Bliss Gems with custom auras and /ability & /ultimate commands.
 commands:
   gem:
-    description: Manage Element Gems and auras
-    usage: /gem <give|list|aura>
+    description: Give or equip an Elemental Gem
+    usage: /gem <give> <element> [player]
+  ability:
+    description: Cast Main Ability 1 or 2
+    usage: /ability <1|2>
+  ultimate:
+    description: Cast your Ultimate Ability
+    usage: /ultimate
