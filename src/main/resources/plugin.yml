@@ -1,0 +1,9 @@
+name: ElementGems
+version: 1.0.0
+main: com.elementgems.ElementGemsPlugin
+api-version: '26.1'
+description: Custom 24 Element Gems SMP Plugin
+commands:
+  gem:
+    description: Manage Element Gems and auras
+    usage: /gem <give|list|aura>
