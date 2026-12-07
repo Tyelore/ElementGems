@@ -1314,7 +1314,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (!canAffect(p, target)) return;
         double minimumNormal = Math.max(1.0, getConfig().getDouble("combat.min-normal-hit-health", 4.0));
         double maximumSingle = Math.max(minimumNormal, getConfig().getDouble("combat.max-single-hit-health", 10.0));
-        double desired = Math.max(budget >= 4.5 ? minimumNormal : 0.65, Math.min(maximumSingle, budget * 0.75));
+        // Regular hits settle at two hearts against full Protection IV; ultimates are tuned to ~3.5–4 hearts.
+        double desired = Math.max(budget >= 4.5 ? minimumNormal : 0.65, Math.min(maximumSingle, budget * 0.50));
         target.damage(rawDamageFor(target, desired), p);
     }
 
@@ -1805,13 +1806,20 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             @Override public void run() {
                 if (!owner.isOnline() || age>=durationTicks) {
                     novaAt(center, radius*0.9, rgb, 28);
-                    for (LivingEntity e:nearby(center,radius+1,owner)) { if (hit.add(e.getUniqueId())) hit(owner,e,finalDamage); push(owner,e,1.2,0.6); }
+                    for (LivingEntity e : nearby(center, radius + 1, owner)) {
+                        if (hit.add(e.getUniqueId())) strikeImpact(owner, e, finalDamage, core, 1.25, 0.6);
+                    }
                     removeDisplay(centerBlock); debris.forEach(ElementalGemsPlugin.this::removeDisplay); cancel(); return;
                 }
                 double r = radius * (1.0 - age/100.0);
                 for(int i=0;i<debris.size();i++) { BlockDisplay d=debris.get(i); if(!d.isValid())continue; double a=age*0.15+i*Math.PI*2/debris.size(); d.teleport(center.clone().add(Math.cos(a)*Math.max(0.8,r),0.7+Math.sin(a*1.7)*0.7,Math.sin(a)*Math.max(0.8,r))); }
-                for(LivingEntity e:nearby(center,radius,owner)) { pullTo(owner,center,e,Math.min(1.15,0.5+age*0.012),0.12); if(age%20==0)potion(e,PotionEffectType.SLOWNESS,28,2); }
-                if(age%12==0) particle(center,"REVERSE_PORTAL",10,0.3,0.3,0.3,0.04,rgb,1f);
+                for (LivingEntity e : nearby(center, radius, owner)) {
+                    pullTo(owner, center, e, Math.min(1.35, 0.55 + age * 0.015), 0.14);
+                }
+                if (age % 8 == 0) {
+                    particle(center, "REVERSE_PORTAL", 14, 0.35, 0.45, 0.35, 0.06, rgb, 1f);
+                    spiral(center.clone().add(0, 0.45, 0), Math.max(1.0, r), 2.0, 18, "REVERSE_PORTAL", rgb);
+                }
                 age+=2;
             }
         }.runTaskTimer(this,0L,2L);
@@ -3614,9 +3622,10 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             source.getWorld().playSound(target.getLocation(), "minecraft:entity.lightning_bolt.impact", SoundCategory.PLAYERS, 0.9f, 1.45f);
             particle(target.getLocation().add(0, 1, 0), "ELECTRIC_SPARK", 18, 0.2, 0.35, 0.2, 0.08, 0xFFF05A, 1f);
         }
-        if (state.id().equals("eclipse") && passiveReady(source, "eclipse-night-sovereign", 12000L)) {
+        if (state.id().equals("eclipse")) {
             long time = source.getWorld().getTime();
-            if ((time >= 13000 && time <= 23000) || source.getLocation().getBlock().getLightLevel() <= 4) {
+            boolean dark = (time >= 13000 && time <= 23000) || source.getLocation().getBlock().getLightLevel() <= 4;
+            if (dark && passiveReady(source, "eclipse-night-sovereign", 12000L)) {
                 event.setDamage(event.getDamage() + 2.0);
                 particle(target.getLocation().add(0, 1, 0), "SQUID_INK", 10, 0.16, 0.28, 0.16, 0.01, 0x17121F, 0.9f);
             }
