@@ -672,7 +672,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         String model = "gems/" + g.id() + "_t" + tier + (cracked ? "_cracked" : "");
         // Every tier/condition receives a custom model; never fall back to the PAPER/vanilla icon.
         meta.setItemModel(new NamespacedKey("elementgems", model));
-        meta.displayName(Component.text(g.symbol() + "  " + g.name() + " Bliss Gem  /  Tier " + roman(tier), TextColor.color(g.rgb()), TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
+        meta.displayName(Component.text(g.symbol() + "  " + g.name() + " Element Gem  /  Tier " + roman(tier), TextColor.color(g.rgb()), TextDecoration.BOLD).decoration(TextDecoration.ITALIC, false));
         List<Component> lore = new ArrayList<>();
         lore.add(Component.text("AN ELEMENTAL RELIC", NamedTextColor.DARK_GRAY, TextDecoration.BOLD));
         lore.add(Component.text(g.passiveName() + "  •  " + g.passiveDescription(), NamedTextColor.GRAY));
@@ -830,7 +830,9 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         Component subtitle = Component.text(g.symbol() + "  " + g.name().toUpperCase(Locale.ROOT) + " ULTIMATE UNLOCKED",
             NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD);
         Bukkit.broadcast(headline);
-        net.kyori.adventure.title.Title title = net.kyori.adventure.title.Title.title(headline, subtitle);
+        net.kyori.adventure.title.Title title = net.kyori.adventure.title.Title.title(headline, subtitle,
+            net.kyori.adventure.title.Title.Times.times(
+                java.time.Duration.ofMillis(400), java.time.Duration.ofSeconds(4), java.time.Duration.ofMillis(900)));
         for (Player online : Bukkit.getOnlinePlayers()) {
             online.showTitle(title);
             online.sendMessage(Component.text("✦ " + p.getName() + " has awakened ", NamedTextColor.LIGHT_PURPLE)
@@ -1864,9 +1866,11 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         List<Vector> paths = new ArrayList<>();
         for (int i = -1; i <= 1; i++) {
             Vector path = forward.clone().add(side.clone().multiply(i * 0.16)).normalize();
-            paths.add(path);
             BlockDisplay blade = displayBlock(origin.clone().add(path.clone().multiply(0.7)), i == 0 ? Material.BLACKSTONE : Material.BASALT);
-            if (blade != null) blades.add(blade);
+            if (blade != null) {
+                blades.add(blade);
+                paths.add(path);
+            }
         }
         Set<UUID> struck = new HashSet<>();
         new BukkitRunnable() {
