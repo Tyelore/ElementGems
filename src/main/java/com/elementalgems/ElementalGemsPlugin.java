@@ -185,19 +185,19 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             "minecraft:block.mud.place", "minecraft:block.bubble_column.upwards_ambient", "minecraft:entity.slime.squish"),
         gem("magma", "Magma", 0xFF5A12, "♨", "DRIPPING_LAVA", "SMOKE",
             a("Molten Core", "Hurl a glowing magma block projectile. On impact it bursts into molten fragments, burns nearby enemies and scars the floor with a short-lived hot patch.", "●", 35),
-            a("Caldera Charge", "Build pressure for a visible charge bar, then vent the stored heat in a ring of temporary magma and netherrack. The ring erupts after the charge completes.", "⬟", 103),
+            a("Caldera Charge", "Build pressure behind a visible charge bar, then release a line of magma vents. Netherrack scars appear first; each magma spine erupts in sequence after the charge completes.", "⬟", 103),
             a("Volcanic Heart", "A volcanic vent field opens around your target point. Basalt spires rise, magma plates spread for 12 seconds and several geysers erupt beneath enemies.", "▲", 273),
             "Lavaheart", "Contact with lava or magma clears burning and grants a brief fireproof window.",
             "minecraft:block.lava.pop", "minecraft:item.firecharge.use", "minecraft:entity.generic.explode"),
         gem("cinder", "Cinder", 0xA6A6A6, "☄", "ASH", "WHITE_ASH",
-            a("Ashfall Cutter", "Send a rolling front of blackstone and ash down a narrow lane. The visible wall pushes through the fight and strips enemies of their vision briefly.", "☄", 35),
+            a("Ashfall Cutter", "Fan three razor-edged blackstone shards down your crosshair. Each shard travels as a distinct moving blade; the first clean collision cuts once and scatters ash.", "☄", 35),
             a("Smoke Vanish", "Dissolve into ash and become fully hidden from other players, including armor and held items. Reappear at a nearby shadow point with a short speed burst.", "↝", 103),
             a("Pyroclastic Front", "A broad moving curtain of basalt and blackstone sweeps across the arena. Enemies caught inside are scorched, blinded and driven out of the ash front.", "☁", 273),
             "Ashen Lungs", "Blindness and darkness are cleared quickly, so smoke-based control cannot hold your vision.",
             "minecraft:block.fire.extinguish", "minecraft:block.campfire.crackle", "minecraft:entity.blaze.ambient"),
         gem("haze", "Haze", 0xA6A6B8, "☁", "CAMPFIRE_COSY_SMOKE", "LARGE_SMOKE",
             a("Smoke Veil", "Deploy a real screen of pale glass-like smoke panels, then vanish completely from other players for a brief reposition. Your armor and held items disappear with you.", "☁", 35),
-            a("Mirror Shift", "Create three shifting haze mirrors around your target point. Enemies lose their bearings as you blink to the mirror farthest from them.", "◉", 103),
+            a("Mirror Shift", "Place a departure mirror and a second mirror at your escape point. You blink between them, leaving two temporary translucent screens that break line of sight.", "◉", 103),
             a("Dead Air Maze", "Raise a temporary maze of translucent grey panels across a wide area. Enemies are slowed and disoriented inside while you move unseen through the smoke.", "☷", 273),
             "Still Mist", "Crouch without moving to vanish completely for a short moment; moving or attacking ends the concealment.",
             "minecraft:block.fire.ambient", "minecraft:entity.phantom.ambient", "minecraft:entity.illusioner.mirror_move"),
@@ -215,25 +215,25 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             "minecraft:entity.player.hurt", "minecraft:entity.wither.shoot", "minecraft:entity.wither.ambient"),
         gem("vapor", "Vapor", 0xB8E9F5, "≈", "CLOUD", "WHITE_ASH",
             a("Vapor Slip", "Burst into mist and dash through a short lane. You are fully concealed from other players during the slip, including armor and held items.", "≈", 35),
-            a("Dewguard", "Form a visible sphere of pale-blue mist panels around yourself. The veil extinguishes fire, restores health and softens incoming damage while it lasts.", "❋", 103),
-            a("Whiteout Chamber", "A shifting dome of fog-panels surrounds the battlefield. Enemies inside lose their bearings and are slowed while you gain speed and full concealment.", "☁", 273),
+            a("Dewguard", "Four pale-blue glass plates rotate close around you as a moving guard. The mist clears flames, restores a little health and softens the next incoming hit.", "❋", 103),
+            a("Whiteout Chamber", "A long corridor of moving fog-panels closes the enemy's escape lanes. The walls push intruders outward while you disappear completely and reposition through the whiteout.", "☁", 273),
             "Soft Landing", "Fall damage is reduced, and a hard landing converts a little impact into forward momentum.",
             "minecraft:entity.breeze.idle_air", "minecraft:block.campfire.crackle", "minecraft:entity.phantom.flap"),
         gem("toxin", "Toxin", 0xA3F02B, "☣", "ENTITY_EFFECT", "BUBBLE",
             a("Venom Spike", "Fire a fast green slime-core projectile that bursts on contact. The target is poisoned and their armor is corroded by the caustic splash.", "☣", 35),
-            a("Caustic Pool", "Corrode the floor into a temporary field of lime terracotta and moss. Enemies standing in it are poisoned and weakened until they escape.", "●", 103),
-            a("Plague Engine", "A toxic green core expands into a visible dome. Enemies caught inside are poisoned in pulses and take a final caustic burst when the dome collapses.", "☠", 273),
+            a("Caustic Pool", "Flood a patch of ground with a lime-green acid slick. The surface bubbles and splashes on contact, delivering one clear caustic hit and a short venom mark.", "●", 103),
+            a("Plague Engine", "Raise a ring of toxic vents across a broad acid field. Each vent telegraphs, erupts as a moving slime-core spire and leaves a final spreading venom bloom.", "☠", 273),
             "Venomous Edge", "A confirmed melee hit occasionally adds a venom wound and a small damage bonus, never a random poison tick at range.",
             "minecraft:entity.slime.squish", "minecraft:entity.warden.attack_impact", "minecraft:entity.wither.spawn"),
         gem("phantom", "Phantom", 0xC6A0FF, "☾", "WITCH", "ENCHANT",
-            a("Dread Pulse", "A cone of violet pressure bursts from your hand. Five glass-like nightmare shards flare at the focal point as every enemy caught in the blast is struck and thrown off their line.", "☾", 35),
-            a("Nightmare Cage", "Lock one target inside a temporary cage of purple glass. Darkness and slowness keep them trapped while the cage drains their focus.", "↯", 103),
+            a("Dread Pulse", "A compressed cone of violet pressure bursts from your hand. Five nightmare shards flare at the focus; enemies caught in the cone take one impact and are thrown off their line.", "☾", 35),
+            a("Nightmare Cage", "Lock one target inside a temporary purple-glass prison. Their movement is held by a server-side stasis lock until the glass fractures.", "↯", 103),
             a("Endless Slumber", "Several nightmare cages rise around nearby enemies at once. They hold briefly, then fracture together in a psychic detonation.", "✧", 273),
             "Dream Guard", "Nausea and darkness are cleared quickly; the passive is defensive and never grants random Strength or Speed.",
             "minecraft:entity.warden.sonic_boom", "minecraft:entity.illusioner.cast_spell", "minecraft:entity.ghast.scream"),
         gem("volt", "Volt", 0xFFF05A, "ϟ", "ELECTRIC_SPARK", "CRIT",
             a("Arc Lock", "Snap a bolt of lightning onto the target under your crosshair. The current chains to nearby enemies and briefly locks their movement.", "ϟ", 35),
-            a("Capacitor Beam", "Hold the charge for a visible power bar, then release a sustained golden beam. The longer full charge is rewarded with a piercing burst and knockback.", "➤", 103),
+            a("Capacitor Beam", "Build a visible five-part charge bar, then release a piercing golden beam down your crosshair. The beam strikes each target in its lane once and throws them off line.", "➤", 103),
             a("Thunderhead", "Call a storm of lightning pylons around the target zone. Each strike is telegraphed by a rising yellow rod before the bolt lands.", "ϟ", 273),
             "Live Wire", "Sprinting builds up to five visible charges; your next confirmed melee hit discharges them in a lightning strike.",
             "minecraft:entity.lightning_bolt.impact", "minecraft:entity.lightning_bolt.thunder", "minecraft:entity.ender_dragon.flap"),
@@ -256,8 +256,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             "Resonant Radar", "A directional sonar ping reports the nearest hostile player's bearing and distance without outlining them.",
             "minecraft:block.note_block.bell", "minecraft:block.bell.use", "minecraft:entity.warden.sonic_boom"),
         gem("decay", "Decay", 0x59405D, "✥", "SPORE_BLOSSOM_AIR", "ASH",
-            a("Rotseed", "Plant a rotseed at your feet. A temporary mycelium patch spreads across the ground and withers enemies who stand on it.", "✥", 35),
-            a("Parasite Harvest", "A visible ash-thread parasite latches onto one target. Four timed pulses strike along the tether, then leave a brief wither mark while returning stolen vitality to you.", "⌁", 103),
+            a("Rotseed", "Plant a visible rotseed beneath your feet. A mycelium stain blooms outward and releases one immediate spore burst against enemies caught in the patch.", "✥", 35),
+            a("Parasite Harvest", "A visible ash-thread parasite latches onto one target. Four timed impacts travel down the tether, then leave a brief wither mark while returning stolen vitality to you.", "⌁", 103),
             a("Necrotic Orchard", "A dead grove of mycelium and roots spreads through the arena. Enemies are trapped in its briar cages and withered by a final necrotic bloom.", "✥", 273),
             "Rotproof", "Wither is cleared quickly, and a confirmed melee hit occasionally leaves a short decay mark.",
             "minecraft:block.spore_blossom.big", "minecraft:entity.wither.ambient", "minecraft:block.sculk.spread")
@@ -630,7 +630,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= top.getSize()) return;
         if (holder.page().equals("catalog")) {
-            int[] slots = {10,11,12,14,15,16,19,20,21,23,24,25,28,29,30,32,33,34,37,38,39,41,42,43};
+            int[] slots = {10,11,12,13,14,15,19,20,21,22,23,24,28,29,30,31,32,33,37,38,39,40,41,42};
             for (int i = 0; i < slots.length && i < GEMS.size(); i++) if (slots[i] == slot) { openGemDetails(p, GEMS.get(i)); return; }
         } else if (holder.page().equals("detail") && slot == 40) openGemMenu(p);
     }
@@ -1856,6 +1856,57 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         }.runTaskTimer(this,0L,2L);
     }
 
+    private void cinderCut(Player owner, Vector direction, int range, double damage) {
+        Vector forward = direction.clone().setY(0).normalize();
+        Vector side = new Vector(-forward.getZ(), 0, forward.getX());
+        Location origin = owner.getEyeLocation().clone();
+        List<BlockDisplay> blades = new ArrayList<>();
+        List<Vector> paths = new ArrayList<>();
+        for (int i = -1; i <= 1; i++) {
+            Vector path = forward.clone().add(side.clone().multiply(i * 0.16)).normalize();
+            paths.add(path);
+            BlockDisplay blade = displayBlock(origin.clone().add(path.clone().multiply(0.7)), i == 0 ? Material.BLACKSTONE : Material.BASALT);
+            if (blade != null) blades.add(blade);
+        }
+        Set<UUID> struck = new HashSet<>();
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= range * 2 || blades.isEmpty()) {
+                    blades.forEach(ElementalGemsPlugin.this::removeDisplay);
+                    cancel();
+                    return;
+                }
+                for (int i = blades.size() - 1; i >= 0; i--) {
+                    BlockDisplay blade = blades.get(i);
+                    Vector path = paths.get(i);
+                    Location next = origin.clone().add(path.clone().multiply(0.7 + age * 0.48));
+                    if (!next.getBlock().isPassable()) {
+                        particle(next, "WHITE_ASH", 6, 0.15, 0.2, 0.15, 0.01, 0xA6A6A6, 0.9f);
+                        removeDisplay(blade);
+                        blades.remove(i);
+                        paths.remove(i);
+                        continue;
+                    }
+                    blade.teleport(next);
+                    particle(next, "WHITE_ASH", 2, 0.04, 0.06, 0.04, 0.01, 0xA6A6A6, 0.7f);
+                    LivingEntity victim = nearby(next, 1.0, owner).stream()
+                        .filter(e -> !struck.contains(e.getUniqueId()))
+                        .min(Comparator.comparingDouble(e -> e.getLocation().distanceSquared(next)))
+                        .orElse(null);
+                    if (victim != null) {
+                        struck.add(victim.getUniqueId());
+                        strikeImpact(owner, victim, damage, Material.BLACKSTONE, 0.85, 0.22);
+                        removeDisplay(blade);
+                        blades.remove(i);
+                        paths.remove(i);
+                    }
+                }
+                age++;
+            }
+        }.runTaskTimer(this, 0L, 1L);
+    }
+
     private void solarCrown(Player owner, Location center, double radius, double damage, int terrainTicks) {
         List<BlockDisplay> crown = new ArrayList<>();
         BlockDisplay core = displayBlock(center.clone().add(0, 9, 0), Material.MAGMA_BLOCK);
@@ -2244,7 +2295,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             }
             case "cinder" -> {
                 if (slot == 1) {
-                    ashBurst(p, p.getLocation().clone(), 4.5, 7.0);
+                    cinderCut(p, forward, 10, 7.0);
                     play(p, "minecraft:block.campfire.crackle", 1.0f, 0.55f);
                 } else if (slot == 2) {
                     Location old = p.getLocation().clone();
