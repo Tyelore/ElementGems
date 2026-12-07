@@ -1688,10 +1688,14 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                 if (!next.getBlock().isPassable()) { particle(next, "BLOCK", 18, 0.25, 0.25, 0.25, 0.05, 0xFFFFFF, 1f); removeDisplay(projectile); cancel(); return; }
                 projectile.teleport(next); travelled += speed;
                 for (LivingEntity target : nearby(next, radius, owner)) {
-                    hit(owner, target, damageBudget);
+                    strikeImpact(owner, target, damageBudget, material, 0.75, 0.25);
                     if (effect != null) potion(target, effect, effectTicks, effectAmp);
-                    push(owner, target, 0.75, 0.25);
-                    particle(target.getLocation().add(0, 1, 0), "BLOCK", 12, 0.25, 0.3, 0.25, 0.02, 0xA6E8FF, 1f);
+                    if (material == Material.SLIME_BLOCK) corrodeArmor(target);
+                    if (material == Material.PACKED_ICE) {
+                        temporaryCage(owner, target, Material.PACKED_ICE, 42);
+                        if (target instanceof Player player) lockMovement(player, 28);
+                        else immobilize(target, 28);
+                    }
                     removeDisplay(projectile); cancel(); return;
                 }
             }
@@ -1840,131 +1844,1113 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         }}.runTaskTimer(this,delay,2L);
     }
 
-    private void performAbilityV3(Player p, String id, int slot, LivingEntity target) {
-        Location center = target == null ? p.getLocation().clone().add(flatDirection(p).multiply(5)) : target.getLocation().clone();
+    private void performAbilityV4(Player p, String id, int slot, LivingEntity target) {
+        Vector forward = flatDirection(p);
+        Location center = target == null
+            ? p.getLocation().clone().add(forward.clone().multiply(5))
+            : target.getLocation().clone();
+
         switch (id) {
             case "tide" -> {
-                if(slot==1){ Vector dir=flatDirection(p); Location start=p.getLocation().clone(); dash(p,1.55,0.12); animatedBlockWave(p,dir,8,3,2,Material.PRISMARINE,6.5,PotionEffectType.SLOWNESS,50,1,1.0,0.25); temporaryTrail(p,start,dir,5,Material.BLUE_ICE,100); play(p,"minecraft:entity.dolphin.splash",1.2f,1.15f); }
-                else if(slot==2){ animatedRing(center,Material.BLUE_ICE,12,4.7,0.5,100,0.12); whirlpool(p,center,4.8,8,"BUBBLE",0x25DFFF,PotionEffectType.SLOWNESS); for(LivingEntity e:nearby(center,4.8,p)) potion(e,PotionEffectType.DOLPHINS_GRACE,1,0); play(p,"minecraft:block.conduit.activate",1.2f,0.7f); }
-                else { animatedWaterWave(p,flatDirection(p),16,7,3,13,8); animatedRing(center,Material.PRISMARINE,18,5.2,0.35,75,0.14); play(p,"minecraft:entity.ender_dragon.flap",1.2f,0.6f); }
+                if (slot == 1) {
+                    Location start = p.getLocation().clone();
+                    dash(p, 1.6, 0.12);
+                    temporaryTrail(p, start, forward, 7, Material.BLUE_ICE, 100);
+                    animatedWaterWave(p, forward, 9, 5, 2, 6.0, 100);
+                    play(p, "minecraft:entity.dolphin.splash", 1.15f, 1.15f);
+                } else if (slot == 2) {
+                    tidalVortex(p, center, 4.2, 84);
+                    play(p, "minecraft:block.conduit.activate", 1.1f, 0.65f);
+                } else {
+                    animatedWaterWave(p, forward, 17, 7, 3, 14.0, 120);
+                    temporaryFloor(p, center, 4, Material.PRISMARINE, 100);
+                    play(p, "minecraft:entity.ender_dragon.flap", 1.2f, 0.55f);
+                }
             }
             case "gale" -> {
-                if(slot==1){ p.setVelocity(p.getVelocity().setY(1.45)); displayDome(p.getLocation().add(0,1,0),Material.WHITE_STAINED_GLASS,2.2,3,12,32); for(Entity e:p.getNearbyEntities(5,4,5)) if(e instanceof Projectile) e.setVelocity(e.getVelocity().multiply(-0.9)); effect(p,PotionEffectType.SLOW_FALLING,100,0); play(p,"minecraft:entity.phantom.flap",1.2f,1.5f); }
-                else if(slot==2){ animatedBlockWave(p,flatDirection(p),14,1,3,Material.CALCITE,9,PotionEffectType.WEAKNESS,55,0,1.25,0.35); drawArc(p,8,1.2,"SWEEP_ATTACK",0xEAF7FF); play(p,"minecraft:entity.warden.sonic_boom",1f,1.2f); }
-                else { List<BlockDisplay> cyclone=new ArrayList<>(); for(int i=0;i<10;i++){double a=i*Math.PI/5;BlockDisplay d=displayBlock(center.clone().add(Math.cos(a)*5,0.5,Math.sin(a)*5),Material.WHITE_STAINED_GLASS);if(d!=null)cyclone.add(d);} new BukkitRunnable(){int n=0;public void run(){if(n>=70){cyclone.forEach(ElementalGemsPlugin.this::removeDisplay);for(LivingEntity e:nearby(center,7,p)){hit(p,e,13);push(p,e,0.6,1.1);}cancel();return;}for(int i=0;i<cyclone.size();i++){double a=n*0.18+i*Math.PI*2/cyclone.size();cyclone.get(i).teleport(center.clone().add(Math.cos(a)*(5-n*0.045),n*0.035,Math.sin(a)*(5-n*0.045)));}for(LivingEntity e:nearby(center,7,p))pull(p,e,0.36,0.25);n+=2;}}.runTaskTimer(this,0L,2L);play(p,"minecraft:entity.warden.sonic_boom",1.1f,1.45f); }
+                if (slot == 1) {
+                    p.setVelocity(new Vector(p.getVelocity().getX() * 0.35, 1.15, p.getVelocity().getZ() * 0.35));
+                    rotatingGuard(p, Material.WHITE_STAINED_GLASS, 30, 1.35, 0.95);
+                    for (Entity e : p.getNearbyEntities(5, 4, 5))
+                        if (e instanceof Projectile projectile) projectile.setVelocity(projectile.getVelocity().multiply(-0.9));
+                    play(p, "minecraft:entity.phantom.flap", 1.15f, 1.45f);
+                } else if (slot == 2) {
+                    animatedBlockWave(p, forward, 15, 1, 3, Material.CALCITE, 9.0, null, 0, 0, 1.2, 0.25);
+                    drawArc(p, 8, 1.15, "SWEEP_ATTACK", 0xEAF7FF);
+                    play(p, "minecraft:entity.warden.sonic_boom", 1.0f, 1.2f);
+                } else {
+                    cycloneFunnel(p, center, Material.WHITE_STAINED_GLASS, 7.0, 78, 13.0);
+                    play(p, "minecraft:entity.warden.sonic_boom", 1.15f, 1.4f);
+                }
             }
             case "terra" -> {
-                if(slot==1){ displayProjectile(p,Material.COBBLESTONE,16,0.75,1.8,8,null,0,0); play(p,"minecraft:block.stone.break",1f,0.7f); }
-                else if(slot==2){ temporaryWall(p,p.getLocation(),flatDirection(p),5,3,Material.COBBLESTONE,180); for(LivingEntity e:nearby(p.getLocation().clone().add(flatDirection(p).multiply(3)),3,p)){hit(p,e,6);push(p,e,1.1,0.45);} play(p,"minecraft:block.deepslate.break",1.2f,0.55f); }
-                else { Vector dir=flatDirection(p); Location start=p.getLocation().clone(); for(int i=1;i<=10;i++){final int n=i; Bukkit.getScheduler().runTaskLater(this,()->{Location line=start.clone().add(dir.clone().multiply(n)); for(int side=-2;side<=2;side++){Location at=line.clone().add(-dir.getZ()*side,0,dir.getX()*side);Location floor=at.clone().subtract(0,1,0); if(floor.getBlock().getType().isSolid())setTemporaryBlock(p,floor,Material.DEEPSLATE_BRICKS,220); animatedPylon(p,at,Material.DEEPSLATE,0,2);} for(LivingEntity e:nearby(line,2.2,p)){hit(p,e,13);push(p,e,0.65,1.2);}},i*2L);} play(p,"minecraft:entity.generic.explode",1.1f,0.5f); }
+                if (slot == 1) {
+                    displayProjectile(p, Material.COBBLESTONE, 16, 0.8, 1.7, 8.0, null, 0, 0);
+                    play(p, "minecraft:block.stone.break", 1.0f, 0.7f);
+                } else if (slot == 2) {
+                    temporaryWall(p, p.getLocation(), forward, 5, 4, Material.POLISHED_DEEPSLATE, 180);
+                    Location impact = p.getLocation().clone().add(forward.clone().multiply(3));
+                    for (LivingEntity e : nearby(impact, 3.0, p))
+                        strikeImpact(p, e, 6.0, Material.DEEPSLATE, 1.0, 0.35);
+                    play(p, "minecraft:block.deepslate.break", 1.1f, 0.55f);
+                } else {
+                    eruptLine(p, center.clone().subtract(forward.clone().multiply(5)), forward, 12,
+                        Material.DEEPSLATE, Material.DEEPSLATE_BRICKS, 13.5, 2);
+                    play(p, "minecraft:entity.generic.explode", 1.15f, 0.5f);
+                }
             }
             case "pyre" -> {
-                if(slot==1){Vector dir=flatDirection(p);Location start=p.getLocation().clone();dash(p,1.8,0.18);temporaryTrail(p,start,dir,8,Material.NETHERRACK,240);for(int i=0;i<8;i++){Location at=start.clone().add(dir.clone().multiply(i));BlockDisplay flame=displayBlock(at,Material.FIRE);if(flame!=null)removeDisplaysLater(List.of(flame),70);}for(LivingEntity e:lineTargets(p,dir,8,1.6)){hit(p,e,7);e.setFireTicks(100);}play(p,"minecraft:item.firecharge.use",1.1f,1.15f);}
-                else if(slot==2){temporaryFloor(p,center,4,Material.MAGMA_BLOCK,220);temporaryFloor(p,center,2,Material.NETHERRACK,220);animatedRing(center,Material.MAGMA_BLOCK,16,4.7,0.3,65,0.1);for(LivingEntity e:nearby(center,5,p)){hit(p,e,8);e.setFireTicks(100);push(p,e,0.8,0.45);}play(p,"minecraft:entity.blaze.shoot",1.2f,0.7f);}
-                else {temporaryFloor(p,center,6,Material.MAGMA_BLOCK,240);temporaryFloor(p,center,3,Material.NETHERRACK,240);displayDome(center,Material.ORANGE_STAINED_GLASS,6,4,18,70);novaAt(center,7,0xFF6A16,40);for(LivingEntity e:nearby(center,7.5,p)){hit(p,e,15);e.setFireTicks(120);push(p,e,1.1,0.8);}play(p,"minecraft:entity.generic.explode",1.25f,0.65f);}
+                if (slot == 1) {
+                    Location start = p.getLocation().clone();
+                    dash(p, 1.85, 0.15);
+                    temporaryTrail(p, start, forward, 8, Material.NETHERRACK, 220);
+                    for (LivingEntity e : lineTargets(p, forward, 8, 1.5)) {
+                        strikeImpact(p, e, 7.0, Material.MAGMA_BLOCK, 0.9, 0.35);
+                        e.setFireTicks(100);
+                    }
+                    play(p, "minecraft:item.firecharge.use", 1.1f, 1.1f);
+                } else if (slot == 2) {
+                    eruptLine(p, center.clone().subtract(forward.clone().multiply(4)), forward, 9,
+                        Material.MAGMA_BLOCK, Material.NETHERRACK, 10.0, 2);
+                    temporaryFloor(p, center, 3, Material.MAGMA_BLOCK, 180);
+                    play(p, "minecraft:entity.blaze.shoot", 1.2f, 0.65f);
+                } else {
+                    volcanoField(p, center, 7.0, Material.MAGMA_BLOCK, Material.BASALT, 15.0, 230);
+                    play(p, "minecraft:entity.generic.explode", 1.3f, 0.55f);
+                }
             }
             case "alloy" -> {
-                if(slot==1){guardUntil.put(p.getUniqueId(),System.currentTimeMillis()+6500);animatedRing(p.getLocation(),Material.IRON_BLOCK,3,1.35,1.0,120,0.16);effect(p,PotionEffectType.RESISTANCE,100,1);play(p,"minecraft:block.anvil.land",1f,1.2f);}
-                else if(slot==2){displayProjectile(p,Material.IRON_BLOCK,18,1.05,1.5,9,null,0,0);play(p,"minecraft:block.anvil.use",1f,0.8f);}
-                else {for(LivingEntity e:nearby(center,7,p)){pull(p,e,0.95,0.2);temporaryCage(p,e,Material.IRON_BARS,85);}animatedRing(center,Material.IRON_BLOCK,10,5,0.8,100,0.2);Bukkit.getScheduler().runTaskLater(this,()->{for(LivingEntity e:nearby(center,7,p)){hit(p,e,14);push(p,e,1.6,0.8);}},70L);play(p,"minecraft:block.anvil.land",1.3f,0.5f);}
+                if (slot == 1) {
+                    guardUntil.put(p.getUniqueId(), System.currentTimeMillis() + 6500L);
+                    rotatingGuard(p, Material.IRON_BLOCK, 120, 1.35, 1.0);
+                    effect(p, PotionEffectType.RESISTANCE, 80, 1);
+                    play(p, "minecraft:block.anvil.land", 1.0f, 1.15f);
+                } else if (slot == 2) {
+                    displayProjectile(p, Material.IRON_BLOCK, 18, 1.05, 1.4, 9.0, null, 0, 0);
+                    play(p, "minecraft:block.anvil.use", 1.0f, 0.8f);
+                } else {
+                    for (LivingEntity e : nearby(center, 7.0, p)) {
+                        pullTo(p, center, e, 0.85, 0.16);
+                        temporaryCage(p, e, Material.IRON_BARS, 100);
+                    }
+                    rotatingGuardAt(center, Material.IRON_BLOCK, 72, 5.0, 0.7);
+                    Bukkit.getScheduler().runTaskLater(this, () -> {
+                        for (LivingEntity e : nearby(center, 7.0, p))
+                            strikeImpact(p, e, 14.0, Material.IRON_BLOCK, 1.35, 0.75);
+                    }, 68L);
+                    play(p, "minecraft:block.anvil.land", 1.3f, 0.5f);
+                }
             }
             case "wraith" -> {
-                if(slot==1){conceal(p,90);dash(p,1.2,0.15);effect(p,PotionEffectType.SPEED,80,1);play(p,"minecraft:entity.ghast.scream",0.7f,1.6f);}
-                else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at an enemy to bind a Soul Tether.",NamedTextColor.YELLOW));return;}soulTethers.put(p.getUniqueId(),target.getUniqueId());soulTetherUntil.put(p.getUniqueId(),System.currentTimeMillis()+5000);drawBeam(p.getEyeLocation(),target.getEyeLocation(),"SOUL",0x48D9D0,18);effect(p,PotionEffectType.SPEED,100,1);potion(target,PotionEffectType.SLOWNESS,100,1);play(p,"minecraft:entity.allay.ambient_with_item",1f,0.7f);}
-                else {List<BlockDisplay> pylons=new ArrayList<>();for(int i=0;i<3;i++){double a=i*Math.PI*2/3;Location at=center.clone().add(Math.cos(a)*4,0,Math.sin(a)*4);BlockDisplay d=displayBlock(at,Material.SOUL_SAND);if(d!=null)pylons.add(d);final int n=i;Bukkit.getScheduler().runTaskLater(this,()->{for(LivingEntity e:nearby(at,3,p))if(hitAllowed(e,p)){hit(p,e,12);heal(p,1.2);}particle(at,"SOUL_FIRE_FLAME",22,0.4,0.8,0.4,0.02,0x48D9D0,1f);},i*14L);}removeDisplaysLater(pylons,100);play(p,"minecraft:entity.evoker.prepare_summon",1.1f,0.6f);}
+                if (slot == 1) {
+                    Location origin = p.getLocation().clone();
+                    conceal(p, 88);
+                    dash(p, 1.45, 0.12);
+                    soulAfterimages(p, 5);
+                    soulGate(origin, 40);
+                    play(p, "minecraft:entity.ghast.scream", 0.7f, 1.6f);
+                } else if (slot == 2) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to bind Soul Tether.", NamedTextColor.YELLOW)); return; }
+                    soulTethers.put(p.getUniqueId(), target.getUniqueId());
+                    soulTetherUntil.put(p.getUniqueId(), System.currentTimeMillis() + 6500L);
+                    startTetherVisual(p, target, 130, 0x48D9D0, "SOUL");
+                    strikeImpact(p, target, 5.0, Material.SOUL_SAND, 0.2, 0.05);
+                    play(p, "minecraft:entity.allay.ambient_with_item", 1.0f, 0.65f);
+                } else {
+                    soulCourt(p, center, 4.5, 3, 14.0);
+                    play(p, "minecraft:entity.evoker.prepare_summon", 1.1f, 0.6f);
+                }
             }
             case "flora" -> {
-                if(slot==1){Location at=target==null?center:target.getLocation();temporaryFloor(p,at,2,Material.MOSS_BLOCK,100);rootSnare(p,at,2.7,65,0xF58BCB);for(LivingEntity e:nearby(at,2.7,p))hit(p,e,6);play(p,"minecraft:block.roots.place",1.1f,0.7f);}
-                else if(slot==2){temporaryWall(p,p.getLocation(),flatDirection(p),5,4,Material.OAK_LOG,160);for(int x=-2;x<=2;x++){Location at=p.getLocation().clone().add(flatDirection(p).multiply(2)).add(0,3,x*0.5);if(at.getBlock().getType().isAir())setTemporaryBlock(p,at,Material.OAK_LEAVES,160);}for(Player ally:Bukkit.getOnlinePlayers())if(ally.getWorld()==p.getWorld()&&ally.getLocation().distance(p.getLocation())<7&&(ally.equals(p)||isTrusted(p,ally)))heal(ally,3);play(p,"minecraft:block.azalea.break",1.1f,0.65f);}
-                else {temporaryFloor(p,center,6,Material.MOSS_BLOCK,220);for(LivingEntity e:nearby(center,6,p)){temporaryCage(p,e,Material.OAK_LEAVES,85);potion(e,PotionEffectType.SLOWNESS,100,5);hit(p,e,13);}for(Player ally:Bukkit.getOnlinePlayers())if(ally.getWorld()==p.getWorld()&&ally.getLocation().distance(center)<6&& (ally.equals(p)||isTrusted(p,ally)))heal(ally,4);flowerBloom(center,6,0xF58BCB);play(p,"minecraft:block.beehive.shear",1f,0.6f);}
+                if (slot == 1) {
+                    Location rootPoint = target == null ? center : target.getLocation().clone();
+                    temporaryFloor(p, rootPoint, 2, Material.MOSS_BLOCK, 120);
+                    rootSnare(p, rootPoint, 2.5, 48, 0xF58BCB);
+                    for (LivingEntity e : nearby(rootPoint, 2.5, p))
+                        strikeImpact(p, e, 6.0, Material.ROOTED_DIRT, 0.3, 0.05);
+                    play(p, "minecraft:block.roots.place", 1.1f, 0.65f);
+                } else if (slot == 2) {
+                    temporaryWall(p, p.getLocation(), forward, 5, 4, Material.OAK_LOG, 180);
+                    canopyBridge(p, p.getLocation().clone().add(forward.clone().multiply(2)), forward, 5, 160);
+                    healTrustedNearby(p, 7.0, 3.0);
+                    play(p, "minecraft:block.azalea.break", 1.1f, 0.65f);
+                } else {
+                    rootGarden(p, center, 6.0, 58, 13.0);
+                    healTrustedAt(p, center, 6.0, 4.0);
+                    play(p, "minecraft:block.beehive.shear", 1.0f, 0.6f);
+                }
             }
             case "rift" -> {
-                if(slot==1){Location from=p.getLocation().clone();Vector dir=flatDirection(p);Location to=from.clone().add(dir.multiply(10));for(int i=0;i<8&&!to.getBlock().isPassable();i++)to.subtract(dir.clone().multiply(1));displayDome(from,Material.PURPLE_STAINED_GLASS,1.6,2,8,30);if(safeTeleport(p,to))displayDome(to,Material.PURPLE_STAINED_GLASS,1.6,2,8,30);play(p,"minecraft:entity.enderman.teleport",1f,0.8f);}
-                else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at a player or mob to exchange positions.",NamedTextColor.YELLOW));return;}Location a=p.getLocation().clone(),b=target.getLocation().clone();if(safeTeleport(p,b)){target.teleport(a);displayDome(a,Material.PURPLE_STAINED_GLASS,1.5,2,8,35);displayDome(b,Material.PURPLE_STAINED_GLASS,1.5,2,8,35);potion(target,PotionEffectType.SLOWNESS,70,1);}play(p,"minecraft:entity.enderman.teleport",1f,0.6f);}
-                else {gravityDisplay(p,center,8,80,0x9C42E8,Material.OBSIDIAN,14);play(p,"minecraft:entity.warden.sonic_boom",1f,0.6f);}
+                if (slot == 1) {
+                    Location from = p.getLocation().clone();
+                    Location to = from.clone().add(forward.clone().multiply(11));
+                    for (int i = 0; i < 8 && (!to.getBlock().isPassable() || !to.clone().add(0, 1, 0).getBlock().isPassable()); i++)
+                        to.subtract(forward.clone());
+                    riftGate(from, 38);
+                    if (safeTeleport(p, to)) riftGate(to, 38);
+                    play(p, "minecraft:entity.enderman.teleport", 1.0f, 0.8f);
+                } else if (slot == 2) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to exchange places.", NamedTextColor.YELLOW)); return; }
+                    Location casterFrom = p.getLocation().clone();
+                    Location targetFrom = target.getLocation().clone();
+                    if (safeTeleport(p, targetFrom) && target.teleport(casterFrom)) {
+                        riftGate(casterFrom, 42);
+                        riftGate(targetFrom, 42);
+                        strikeImpact(p, target, 5.0, Material.PURPLE_STAINED_GLASS, 0.45, 0.15);
+                    }
+                    play(p, "minecraft:entity.enderman.teleport", 1.0f, 0.6f);
+                } else {
+                    riftShear(p, center, 7.0, 15.0);
+                    play(p, "minecraft:block.portal.travel", 1.1f, 0.55f);
+                }
             }
             case "chrono" -> {
-                if(slot==1){Deque<Snapshot> q=history.get(p.getUniqueId());Snapshot snap=q==null?null:q.stream().filter(x->System.currentTimeMillis()-x.at()>=3000&&System.currentTimeMillis()-x.at()<=6500).findFirst().orElse(null);if(snap!=null){Location old=p.getLocation().clone();safeTeleport(p,snap.location());heal(p,Math.max(0,Math.min(4,snap.health()-p.getHealth())));displayDome(old,Material.YELLOW_STAINED_GLASS,1.7,2,10,28);displayDome(p.getLocation(),Material.YELLOW_STAINED_GLASS,1.7,2,10,28);}effect(p,PotionEffectType.SPEED,55,1);play(p,"minecraft:block.note_block.chime",1f,1.3f);}
-                else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at an enemy to lock their time.",NamedTextColor.YELLOW));return;}temporaryCage(p,target,Material.YELLOW_STAINED_GLASS,60);potion(target,PotionEffectType.SLOWNESS,60,8);potion(target,PotionEffectType.MINING_FATIGUE,60,3);play(p,"minecraft:block.amethyst_block.chime",1f,0.55f);}
-                else {Map<UUID,Location> positions=new HashMap<>();for(LivingEntity e:nearby(center,8,p)){positions.put(e.getUniqueId(),e.getLocation().clone());immobilize(e,90);}displayDome(center,Material.LIGHT_BLUE_STAINED_GLASS,8,5,20,95);new BukkitRunnable(){public void run(){for(var entry:positions.entrySet()){Entity e=Bukkit.getEntity(entry.getKey());if(e instanceof LivingEntity le&&le.isValid()&&canAffect(p,le)){Location back=entry.getValue();if(back.getBlock().isPassable()&&back.clone().add(0,1,0).getBlock().isPassable())le.teleport(back);hit(p,le,12);}}}}.runTaskLater(this,80L);play(p,"minecraft:block.conduit.deactivate",1.1f,0.6f);}
+                if (slot == 1) {
+                    Deque<Snapshot> snapshots = history.get(p.getUniqueId());
+                    Snapshot snapshot = snapshots == null ? null : snapshots.stream()
+                        .filter(x -> System.currentTimeMillis() - x.at() >= 2500 && System.currentTimeMillis() - x.at() <= 6500)
+                        .findFirst().orElse(null);
+                    if (snapshot == null) {
+                        p.sendActionBar(Component.text("No safe rewind snapshot is available.", NamedTextColor.YELLOW));
+                    } else {
+                        Location old = p.getLocation().clone();
+                        safeTeleport(p, snapshot.location());
+                        heal(p, Math.max(0, Math.min(3.0, snapshot.health() - p.getHealth())));
+                        clockFlash(old);
+                        clockFlash(p.getLocation());
+                    }
+                    play(p, "minecraft:block.note_block.chime", 1.0f, 1.35f);
+                } else if (slot == 2) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to stop their clock.", NamedTextColor.YELLOW)); return; }
+                    temporaryCage(p, target, Material.YELLOW_STAINED_GLASS, 62);
+                    if (target instanceof Player player) lockMovement(player, 48); else immobilize(target, 48);
+                    rotatingPointClock(target.getLocation().clone().add(0, 1, 0), 48);
+                    Bukkit.getScheduler().runTaskLater(this, () -> {
+                        if (target.isValid() && canAffect(p, target))
+                            strikeImpact(p, target, 8.0, Material.YELLOW_STAINED_GLASS, 0.4, 0.08);
+                    }, 46L);
+                    play(p, "minecraft:block.amethyst_block.chime", 1.0f, 0.55f);
+                } else {
+                    temporalParadox(p, center, 8.0, 72, 14.0);
+                    play(p, "minecraft:block.conduit.deactivate", 1.1f, 0.6f);
+                }
             }
             case "prism" -> {
-                if(slot==1){if(target==null){p.sendMessage(Component.text("Aim at a target before charging Shard Relay.",NamedTextColor.YELLOW));return;}for(int i=0;i<6;i++){final int n=i;Bukkit.getScheduler().runTaskLater(this,()->{if(!p.isOnline()||!target.isValid())return;displayProjectileAt(p,target.getLocation().add(0,1,0),Material.AMETHYST_BLOCK,30,0.85,4.0);},i*3L);}play(p,"minecraft:block.amethyst_block.chime",1f,1.6f);}
-                else if(slot==2){effect(p,PotionEffectType.RESISTANCE,100,1);effect(p,PotionEffectType.ABSORPTION,100,2);displayDome(p.getLocation().add(0,1,0),Material.AMETHYST_BLOCK,2,3,14,100);for(LivingEntity e:nearby(p.getLocation(),3,p)){push(p,e,1.1,0.35);}play(p,"minecraft:block.glass.break",1.1f,1.2f);}
-                else {for(int i=0;i<7;i++){double a=i*Math.PI*2/7;Location at=center.clone().add(Math.cos(a)*5,0,Math.sin(a)*5);animatedPylon(p,at,Material.AMETHYST_BLOCK,i*7L,9);}displayDome(center,Material.PURPLE_STAINED_GLASS,6,4,18,90);play(p,"minecraft:entity.ender_dragon.growl",1f,0.7f);}
+                if (slot == 1) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at a target before releasing Shard Relay.", NamedTextColor.YELLOW)); return; }
+                    for (int i = 0; i < 6; i++) {
+                        final int shard = i;
+                        Bukkit.getScheduler().runTaskLater(this, () -> {
+                            if (!p.isOnline() || !target.isValid() || !canAffect(p, target)) return;
+                            Location mark = target.getLocation().clone().add((shard % 3 - 1) * 0.4, 0.8 + (shard / 3) * 0.35, 0);
+                            displayProjectileAt(p, mark, Material.AMETHYST_BLOCK, 28, 0.82, 5.2);
+                        }, i * 3L);
+                    }
+                    play(p, "minecraft:block.amethyst_block.chime", 1.0f, 1.65f);
+                } else if (slot == 2) {
+                    guardUntil.put(p.getUniqueId(), System.currentTimeMillis() + 5200L);
+                    rotatingGuard(p, Material.AMETHYST_BLOCK, 104, 1.7, 1.1);
+                    effect(p, PotionEffectType.RESISTANCE, 70, 1);
+                    for (LivingEntity e : nearby(p.getLocation(), 2.5, p)) push(p, e, 1.0, 0.25);
+                    play(p, "minecraft:block.glass.break", 1.0f, 1.2f);
+                } else {
+                    crystalCathedral(p, center, 6.0, 7, 14.0);
+                    play(p, "minecraft:entity.ender_dragon.growl", 1.0f, 0.7f);
+                }
             }
             case "mire" -> {
-                if(slot==1){displayProjectile(p,Material.MUD,14,0.8,1.8,7,PotionEffectType.SLOWNESS,70,2);play(p,"minecraft:block.mud.place",1f,0.7f);}
-                else if(slot==2){temporaryFloor(p,center,4,Material.MUD,180);temporaryFloor(p,center,2,Material.ROOTED_DIRT,180);for(LivingEntity e:nearby(center,4.5,p)){pull(p,e,0.55,0.03);potion(e,PotionEffectType.SLOWNESS,100,3);}play(p,"minecraft:entity.slime.squish",1.2f,0.65f);}
-                else {temporaryFloor(p,center,7,Material.MUD,240);temporaryFloor(p,center,4,Material.MUD_BRICKS,240);for(LivingEntity e:nearby(center,7,p)){potion(e,PotionEffectType.SLOWNESS,120,5);pull(p,e,0.65,0.04);}new BukkitRunnable(){int n=0;public void run(){if(n++>=5){cancel();return;}for(LivingEntity e:nearby(center,7,p)){pull(p,e,0.4,0.02);if(n==5)hit(p,e,13);}}}.runTaskTimer(this,0L,10L);play(p,"minecraft:block.bubble_column.upwards_ambient",1f,0.55f);}
+                if (slot == 1) {
+                    displayProjectile(p, Material.MUD, 15, 0.85, 1.65, 7.0, null, 0, 0);
+                    play(p, "minecraft:block.mud.place", 1.0f, 0.7f);
+                } else if (slot == 2) {
+                    temporaryFloor(p, center, 4, Material.MUD, 180);
+                    temporaryFloor(p, center, 2, Material.ROOTED_DIRT, 180);
+                    mudSink(p, center, 4.5, 76, 8.0);
+                    play(p, "minecraft:entity.slime.squish", 1.15f, 0.6f);
+                } else {
+                    temporaryFloor(p, center, 7, Material.MUD, 230);
+                    temporaryFloor(p, center, 3, Material.MUD_BRICKS, 230);
+                    mudSink(p, center, 7.0, 105, 14.0);
+                    play(p, "minecraft:block.bubble_column.upwards_ambient", 1.0f, 0.5f);
+                }
             }
             case "magma" -> {
-                if(slot==1){displayProjectile(p,Material.MAGMA_BLOCK,14,0.75,1.8,8,PotionEffectType.WEAKNESS,50,0);play(p,"minecraft:block.lava.pop",1.2f,0.55f);}
-                else if(slot==2){temporaryFloor(p,center,4,Material.MAGMA_BLOCK,240);temporaryFloor(p,center,2,Material.NETHERRACK,240);animatedRing(center,Material.MAGMA_BLOCK,14,4,0.35,100,0.15);for(LivingEntity e:nearby(center,4.8,p)){hit(p,e,11);e.setFireTicks(100);push(p,e,0.9,0.5);}play(p,"minecraft:entity.blaze.shoot",1.1f,0.55f);}
-                else {temporaryFloor(p,center,6,Material.MAGMA_BLOCK,240);temporaryFloor(p,center,3,Material.BASALT,240);for(int i=0;i<8;i++){double a=i*Math.PI/4;Location at=center.clone().add(Math.cos(a)*4,0,Math.sin(a)*4);animatedPylon(p,at,Material.MAGMA_BLOCK,i*5L,8);}displayDome(center,Material.ORANGE_STAINED_GLASS,6,4,16,100);for(LivingEntity e:nearby(center,6,p)){hit(p,e,14);e.setFireTicks(120);push(p,e,0.9,1.0);}play(p,"minecraft:entity.generic.explode",1.2f,0.5f);}
+                if (slot == 1) {
+                    displayProjectile(p, Material.MAGMA_BLOCK, 15, 0.82, 1.7, 8.0, null, 0, 0);
+                    play(p, "minecraft:block.lava.pop", 1.15f, 0.55f);
+                } else if (slot == 2) {
+                    eruptLine(p, center.clone().subtract(forward.clone().multiply(4)), forward, 8,
+                        Material.MAGMA_BLOCK, Material.NETHERRACK, 11.0, 2);
+                    temporaryFloor(p, center, 3, Material.MAGMA_BLOCK, 180);
+                    play(p, "minecraft:entity.blaze.shoot", 1.1f, 0.55f);
+                } else {
+                    volcanoField(p, center, 6.5, Material.MAGMA_BLOCK, Material.BASALT, 15.0, 235);
+                    play(p, "minecraft:entity.generic.explode", 1.2f, 0.5f);
+                }
             }
             case "cinder" -> {
-                if(slot==1){animatedBlockWave(p,flatDirection(p),12,3,2,Material.BLACKSTONE,7,PotionEffectType.BLINDNESS,50,0,0.9,0.2);play(p,"minecraft:block.campfire.crackle",1f,0.55f);}
-                else if(slot==2){Location from=p.getLocation().clone();conceal(p,90);dash(p,1.25,0.12);effect(p,PotionEffectType.SPEED,90,1);play(p,"minecraft:entity.illusioner.mirror_move",0.9f,0.6f);}
-                else {animatedBlockWave(p,flatDirection(p),16,7,3,Material.BASALT,13,PotionEffectType.WEAKNESS,100,0,1.5,0.4);ashStorm(p,center,7,5);for(LivingEntity e:nearby(center,7,p)){e.setFireTicks(100);potion(e,PotionEffectType.BLINDNESS,80,0);}play(p,"minecraft:entity.blaze.ambient",1.2f,0.6f);}
+                if (slot == 1) {
+                    ashBurst(p, p.getLocation().clone(), 4.5, 7.0);
+                    play(p, "minecraft:block.campfire.crackle", 1.0f, 0.55f);
+                } else if (slot == 2) {
+                    Location old = p.getLocation().clone();
+                    conceal(p, 74);
+                    dash(p, -0.95, 0.08);
+                    ashTrail(p, old, 8, 0xA6A6A6);
+                    play(p, "minecraft:entity.illusioner.mirror_move", 0.9f, 0.6f);
+                } else {
+                    animatedBlockWave(p, forward, 18, 7, 4, Material.BASALT, 13.5, null, 0, 0, 1.35, 0.45);
+                    temporaryTrail(p, p.getLocation(), forward, 11, Material.BLACKSTONE, 180);
+                    for (LivingEntity e : lineTargets(p, forward, 18, 4.0)) {
+                        e.setFireTicks(90);
+                        strikeImpact(p, e, 13.5, Material.BASALT, 1.3, 0.4);
+                    }
+                    play(p, "minecraft:entity.blaze.ambient", 1.2f, 0.55f);
+                }
             }
             case "haze" -> {
-                if(slot==1){temporaryWall(p,p.getLocation(),flatDirection(p),7,3,Material.LIGHT_GRAY_STAINED_GLASS,100);conceal(p,80);play(p,"minecraft:block.fire.ambient",1f,0.7f);}
-                else if(slot==2){displayDome(center,Material.GRAY_STAINED_GLASS,4,3,12,70);Location escape=p.getLocation().clone().add(flatDirection(p).multiply(-4));safeTeleport(p,escape);for(LivingEntity e:nearby(center,4,p))potion(e,PotionEffectType.NAUSEA,65,0);play(p,"minecraft:entity.phantom.ambient",1f,0.75f);}
-                else {for(int i=0;i<8;i++){Vector d=new Vector(Math.cos(i*Math.PI/4),0,Math.sin(i*Math.PI/4));temporaryWall(p,center,d,5,3,Material.GRAY_STAINED_GLASS,180);}displayDome(center,Material.LIGHT_GRAY_STAINED_GLASS,7,4,16,190);for(LivingEntity e:nearby(center,7,p)){potion(e,PotionEffectType.SLOWNESS,140,3);potion(e,PotionEffectType.NAUSEA,100,0);}conceal(p,120);play(p,"minecraft:entity.illusioner.mirror_move",1f,0.55f);}
+                if (slot == 1) {
+                    temporaryWall(p, p.getLocation(), forward, 8, 4, Material.LIGHT_GRAY_STAINED_GLASS, 100);
+                    conceal(p, 75);
+                    play(p, "minecraft:block.fire.ambient", 1.0f, 0.7f);
+                } else if (slot == 2) {
+                    Location origin = p.getLocation().clone();
+                    Location mirror = target == null
+                        ? origin.clone().subtract(forward.clone().multiply(5))
+                        : target.getLocation().clone().subtract(target.getLocation().getDirection().multiply(2));
+                    if (safeTeleport(p, mirror)) {
+                        temporaryWall(p, origin, forward, 5, 3, Material.GRAY_STAINED_GLASS, 70);
+                        temporaryWall(p, mirror, forward, 5, 3, Material.GRAY_STAINED_GLASS, 70);
+                    }
+                    play(p, "minecraft:entity.phantom.ambient", 1.0f, 0.75f);
+                } else {
+                    hazeMaze(p, center, forward, 7, 3, 170);
+                    conceal(p, 105);
+                    for (LivingEntity e : nearby(center, 7.0, p)) {
+                        if (e instanceof Player player) lockMovement(player, 16);
+                    }
+                    play(p, "minecraft:entity.illusioner.mirror_move", 1.0f, 0.55f);
+                }
             }
             case "glacier" -> {
-                if(slot==1){displayProjectile(p,Material.PACKED_ICE,16,0.95,1.5,7,PotionEffectType.SLOWNESS,70,6);play(p,"minecraft:block.glass.hit",1f,0.7f);}
-                else if(slot==2){temporaryCage(p,p,Material.PACKED_ICE,90);displayDome(p.getLocation().add(0,1,0),Material.PACKED_ICE,1.8,2,12,90);effect(p,PotionEffectType.RESISTANCE,90,3);new BukkitRunnable(){int n=0;public void run(){if(!p.isOnline()||n++>=4){cancel();return;}heal(p,1.5);particle(p.getLocation().add(0,1,0),"SNOWFLAKE",8,0.25,0.35,0.25,0.01,0xBDEEFF,1f);}}.runTaskTimer(this,0L,18L);play(p,"minecraft:block.glass.break",1f,0.8f);}
-                else {for(LivingEntity e:nearby(center,7,p)){temporaryCage(p,e,Material.PACKED_ICE,80);immobilize(e,85);}displayDome(center,Material.PACKED_ICE,6,4,18,90);Bukkit.getScheduler().runTaskLater(this,()->{for(LivingEntity e:nearby(center,7,p)){hit(p,e,14);push(p,e,1.2,0.6);}},75L);play(p,"minecraft:block.glass.break",1.2f,0.5f);}
+                if (slot == 1) {
+                    displayProjectile(p, Material.PACKED_ICE, 16, 0.95, 1.45, 7.5, null, 0, 0);
+                    play(p, "minecraft:block.glass.hit", 1.0f, 0.7f);
+                } else if (slot == 2) {
+                    temporaryCage(p, p, Material.PACKED_ICE, 84);
+                    iceCocoon(p, 84);
+                    heal(p, 2.0);
+                    play(p, "minecraft:block.glass.break", 1.0f, 0.8f);
+                } else {
+                    for (LivingEntity e : nearby(center, 7.0, p)) {
+                        temporaryCage(p, e, Material.PACKED_ICE, 76);
+                        if (e instanceof Player player) lockMovement(player, 52); else immobilize(e, 52);
+                    }
+                    rotatingPointClock(center, 62);
+                    Bukkit.getScheduler().runTaskLater(this, () -> {
+                        for (LivingEntity e : nearby(center, 7.0, p))
+                            strikeImpact(p, e, 14.0, Material.PACKED_ICE, 1.1, 0.5);
+                    }, 56L);
+                    play(p, "minecraft:block.glass.break", 1.15f, 0.5f);
+                }
             }
             case "crimson" -> {
-                if(slot==1){if(target==null){p.sendMessage(Component.text("Aim at an enemy to attach Sanguine Thread.",NamedTextColor.YELLOW));return;}drawBeam(p.getEyeLocation(),target.getEyeLocation(),"DAMAGE_INDICATOR",0xB51235,20);new BukkitRunnable(){int n=0;public void run(){if(n++>=5||!target.isValid()){cancel();return;}hit(p,target,2.2);heal(p,0.65);}}.runTaskTimer(this,0L,10L);play(p,"minecraft:entity.player.hurt",1f,0.6f);}
-                else if(slot==2){empoweredHits.add(p.getUniqueId());bloodFrenzyUntil.put(p.getUniqueId(),System.currentTimeMillis()+5000);effect(p,PotionEffectType.REGENERATION,100,1);effect(p,PotionEffectType.SPEED,100,1);play(p,"minecraft:entity.wither.shoot",1f,0.7f);}
-                else {displayDome(p.getLocation().add(0,1,0),Material.RED_STAINED_GLASS,7,4,20,100);bloodFrenzyUntil.put(p.getUniqueId(),System.currentTimeMillis()+9000);effect(p,PotionEffectType.STRENGTH,160,1);effect(p,PotionEffectType.REGENERATION,160,1);for(LivingEntity e:nearby(p.getLocation(),7,p)){hit(p,e,12);heal(p,1.5);potion(e,PotionEffectType.WITHER,90,0);}play(p,"minecraft:entity.wither.ambient",1.2f,0.65f);}
+                if (slot == 1) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to attach Sanguine Thread.", NamedTextColor.YELLOW)); return; }
+                    startTetherVisual(p, target, 42, 0xB51235, "DAMAGE_INDICATOR");
+                    strikeImpact(p, target, 8.0, Material.REDSTONE_BLOCK, 0.25, 0.05);
+                    heal(p, 2.0);
+                    play(p, "minecraft:entity.player.hurt", 1.0f, 0.6f);
+                } else if (slot == 2) {
+                    empoweredHits.add(p.getUniqueId());
+                    bloodFrenzyUntil.put(p.getUniqueId(), System.currentTimeMillis() + 7000L);
+                    play(p, "minecraft:entity.wither.shoot", 1.0f, 0.7f);
+                    p.sendActionBar(Component.text("♥ HEARTBEAT ARMED  /  NEXT MELEE HIT IS EMPOWERED",
+                        NamedTextColor.RED, TextDecoration.BOLD));
+                } else {
+                    bloodFrenzyUntil.put(p.getUniqueId(), System.currentTimeMillis() + 9000L);
+                    temporaryFloor(p, p.getLocation(), 5, Material.RED_NETHER_BRICKS, 180);
+                    rotatingGuardAt(p.getLocation(), Material.RED_STAINED_GLASS, 95, 4.2, 0.9);
+                    for (LivingEntity e : nearby(p.getLocation(), 6.5, p))
+                        strikeImpact(p, e, 11.0, Material.REDSTONE_BLOCK, 0.55, 0.25);
+                    heal(p, 3.0);
+                    play(p, "minecraft:entity.wither.ambient", 1.1f, 0.65f);
+                }
             }
             case "vapor" -> {
-                if(slot==1){conceal(p,65);dash(p,1.65,0.15);displayDome(p.getLocation(),Material.LIGHT_BLUE_STAINED_GLASS,1.5,2,10,45);play(p,"minecraft:entity.breeze.idle_air",1f,1.4f);}
-                else if(slot==2){displayDome(p.getLocation().add(0,1,0),Material.LIGHT_BLUE_STAINED_GLASS,2.2,3,14,110);effect(p,PotionEffectType.RESISTANCE,100,1);heal(p,3);p.setFireTicks(0);play(p,"minecraft:block.campfire.crackle",0.8f,1.5f);}
-                else {displayDome(center,Material.WHITE_STAINED_GLASS,7,4,20,130);for(LivingEntity e:nearby(center,7,p)){potion(e,PotionEffectType.SLOWNESS,110,3);potion(e,PotionEffectType.NAUSEA,90,0);}effect(p,PotionEffectType.SPEED,140,2);conceal(p,100);play(p,"minecraft:entity.phantom.flap",1.1f,0.6f);}
+                if (slot == 1) {
+                    Location origin = p.getLocation().clone();
+                    conceal(p, 66);
+                    dash(p, 1.65, 0.12);
+                    ashTrail(p, origin, 6, 0xB8E9F5);
+                    play(p, "minecraft:entity.breeze.idle_air", 1.0f, 1.4f);
+                } else if (slot == 2) {
+                    guardUntil.put(p.getUniqueId(), System.currentTimeMillis() + 5200L);
+                    rotatingGuard(p, Material.LIGHT_BLUE_STAINED_GLASS, 100, 2.0, 1.0);
+                    heal(p, 2.0);
+                    p.setFireTicks(0);
+                    play(p, "minecraft:block.campfire.crackle", 0.8f, 1.5f);
+                } else {
+                    mistCorridor(p, center, forward, 8, 4, 125);
+                    for (LivingEntity e : nearby(center, 7.0, p)) push(p, e, 1.0, 0.25);
+                    conceal(p, 95);
+                    play(p, "minecraft:entity.phantom.flap", 1.1f, 0.6f);
+                }
             }
             case "toxin" -> {
-                if(slot==1){displayProjectile(p,Material.SLIME_BLOCK,15,0.85,1.8,7,PotionEffectType.POISON,90,1);if(target!=null)corrodeArmor(target);play(p,"minecraft:entity.slime.squish",1f,0.65f);}
-                else if(slot==2){temporaryFloor(p,center,4,Material.LIME_TERRACOTTA,180);temporaryFloor(p,center,2,Material.MOSS_BLOCK,180);for(LivingEntity e:nearby(center,4.5,p)){potion(e,PotionEffectType.POISON,100,1);potion(e,PotionEffectType.WEAKNESS,80,0);hit(p,e,6);}displayDome(center,Material.LIME_STAINED_GLASS,4,3,14,90);play(p,"minecraft:entity.warden.attack_impact",1f,0.7f);}
-                else {displayDome(center,Material.LIME_STAINED_GLASS,7,4,18,100);for(LivingEntity e:nearby(center,7,p)){potion(e,PotionEffectType.POISON,150,2);potion(e,PotionEffectType.WEAKNESS,110,1);hit(p,e,14);}play(p,"minecraft:entity.wither.spawn",1f,0.55f);}
+                if (slot == 1) {
+                    displayProjectile(p, Material.SLIME_BLOCK, 15, 0.9, 1.35, 7.0, PotionEffectType.POISON, 55, 0);
+                    play(p, "minecraft:entity.slime.squish", 1.0f, 0.65f);
+                } else if (slot == 2) {
+                    temporaryFloor(p, center, 4, Material.LIME_TERRACOTTA, 150);
+                    acidPool(p, center, 4.5, 64);
+                    play(p, "minecraft:entity.warden.attack_impact", 1.0f, 0.7f);
+                } else {
+                    temporaryFloor(p, center, 6, Material.LIME_TERRACOTTA, 210);
+                    toxicBloom(p, center, 6.5, 7, 13.5);
+                    play(p, "minecraft:entity.wither.spawn", 1.0f, 0.55f);
+                }
             }
             case "phantom" -> {
-                if(slot==1){displayDome(p.getLocation().add(0,1,0),Material.PURPLE_STAINED_GLASS,4,2,18,38);for(LivingEntity e:nearby(p.getLocation(),4,p)){hit(p,e,5.5);push(p,e,1.1,0.65);potion(e,PotionEffectType.NAUSEA,55,0);}play(p,"minecraft:entity.warden.sonic_boom",0.8f,0.9f);}
-                else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at a target to open a Nightmare Cage.",NamedTextColor.YELLOW));return;}temporaryCage(p,target,Material.PURPLE_STAINED_GLASS,90);displayDome(target.getLocation().add(0,1,0),Material.PURPLE_STAINED_GLASS,1.6,2,10,90);potion(target,PotionEffectType.DARKNESS,85,0);potion(target,PotionEffectType.SLOWNESS,85,8);hit(p,target,8);play(p,"minecraft:entity.illusioner.cast_spell",1f,0.55f);}
-                else {for(LivingEntity e:nearby(center,8,p)){temporaryCage(p,e,Material.PURPLE_STAINED_GLASS,90);potion(e,PotionEffectType.DARKNESS,90,0);potion(e,PotionEffectType.SLOWNESS,90,6);}displayDome(center,Material.MAGENTA_STAINED_GLASS,7,4,18,95);Bukkit.getScheduler().runTaskLater(this,()->{for(LivingEntity e:nearby(center,8,p)){hit(p,e,14);push(p,e,1.1,0.5);}},80L);play(p,"minecraft:entity.ghast.scream",1f,0.55f);}
+                if (slot == 1) {
+                    resonancePulse(p, p.getLocation().clone(), Material.PURPLE_STAINED_GLASS, 4.5, 30, 6.0, 1.15, 0.55);
+                    play(p, "minecraft:entity.warden.sonic_boom", 0.9f, 0.9f);
+                } else if (slot == 2) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at a target to open Nightmare Cage.", NamedTextColor.YELLOW)); return; }
+                    temporaryCage(p, target, Material.PURPLE_STAINED_GLASS, 88);
+                    if (target instanceof Player player) lockMovement(player, 62); else immobilize(target, 62);
+                    strikeImpact(p, target, 8.0, Material.PURPLE_STAINED_GLASS, 0.25, 0.1);
+                    play(p, "minecraft:entity.illusioner.cast_spell", 1.0f, 0.55f);
+                } else {
+                    nightmareCrown(p, center, 8.0, 76, 14.0);
+                    play(p, "minecraft:entity.ghast.scream", 1.0f, 0.55f);
+                }
             }
             case "volt" -> {
-                if(slot==1){if(target==null){p.sendMessage(Component.text("Aim at a target to start Arc Lock.",NamedTextColor.YELLOW));return;}List<LivingEntity> chain=new ArrayList<>();chain.add(target);LivingEntity last=target;for(int i=0;i<2;i++){Location from=last.getLocation();LivingEntity next=nearby(from,5,p).stream().filter(e->!chain.contains(e)).min(Comparator.comparingDouble(e->e.getLocation().distanceSquared(from))).orElse(null);if(next!=null){chain.add(next);last=next;}}Location from=p.getEyeLocation();for(LivingEntity e:chain){drawBeam(from,e.getEyeLocation(),"ELECTRIC_SPARK",0xFFF05A,14);p.getWorld().strikeLightningEffect(e.getLocation());hit(p,e,8);potion(e,PotionEffectType.SLOWNESS,55,2);from=e.getEyeLocation();}play(p,"minecraft:entity.lightning_bolt.impact",1f,1.4f);}
-                else if(slot==2){Location from=p.getEyeLocation().clone();Vector dir=from.getDirection().normalize();Location end=from.clone().add(dir.multiply(18));drawBeam(from,end,"ELECTRIC_SPARK",0xFFF05A,48);for(LivingEntity e:lineTargets(p,dir,18,1.2)){hit(p,e,12);potion(e,PotionEffectType.SLOWNESS,70,2);push(p,e,0.5,0.25);}play(p,"minecraft:entity.lightning_bolt.thunder",1.2f,0.9f);}
-                else {for(int i=0;i<7;i++){double a=i*Math.PI*2/7;Location at=center.clone().add(Math.cos(a)*5,0,Math.sin(a)*5);animatedPylon(p,at,Material.YELLOW_STAINED_GLASS,i*5L,9);Bukkit.getScheduler().runTaskLater(this,()->{p.getWorld().strikeLightningEffect(at);for(LivingEntity e:nearby(at,2.5,p)){hit(p,e,12);push(p,e,0.9,0.6);}},i*5L+12);}displayDome(center,Material.YELLOW_STAINED_GLASS,6,3,16,110);play(p,"minecraft:entity.ender_dragon.flap",1.1f,0.8f);}
+                if (slot == 1) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to start Arc Lock.", NamedTextColor.YELLOW)); return; }
+                    chainLightning(p, target, 3, 8.0);
+                    play(p, "minecraft:entity.lightning_bolt.impact", 1.0f, 1.35f);
+                } else if (slot == 2) {
+                    Location from = p.getEyeLocation().clone();
+                    Vector direction = from.getDirection().normalize();
+                    Location end = from.clone().add(direction.clone().multiply(18));
+                    drawBeam(from, end, "ELECTRIC_SPARK", 0xFFF05A, 55);
+                    Set<UUID> struck = new HashSet<>();
+                    for (LivingEntity e : lineTargets(p, direction, 18, 1.15))
+                        if (struck.add(e.getUniqueId())) strikeImpact(p, e, 12.0, Material.YELLOW_STAINED_GLASS, 0.65, 0.25);
+                    play(p, "minecraft:entity.lightning_bolt.thunder", 1.2f, 0.9f);
+                } else {
+                    lightningArray(p, center, 7, 5.5, 14.0);
+                    play(p, "minecraft:entity.ender_dragon.flap", 1.1f, 0.8f);
+                }
             }
             case "orbit" -> {
-                if(slot==1){if(target==null){p.sendMessage(Component.text("Aim at an enemy to lock Orbital Slam.",NamedTextColor.YELLOW));return;}if(!canAffect(p,target))return;target.setVelocity(new Vector(0,1.4,0));animatedRing(target.getLocation(),Material.OBSIDIAN,8,1.4,0.4,45,0.25);Bukkit.getScheduler().runTaskLater(this,()->{if(target.isValid()){target.setVelocity(new Vector(0,-1.8,0));hit(p,target,13);}},25L);play(p,"minecraft:block.beacon.power_select",1f,0.6f);}
-                else if(slot==2){animatedRing(p.getLocation(),Material.OBSIDIAN,5,1.7,1.0,120,0.16);for(LivingEntity e:nearby(p.getLocation(),7,p))pull(p,e,0.85,0.25);Bukkit.getScheduler().runTaskLater(this,()->{for(LivingEntity e:nearby(p.getLocation(),7,p)){push(p,e,1.9,0.6);hit(p,e,7);}},65L);play(p,"minecraft:entity.generic.explode",0.9f,1.4f);}
-                else {gravityDisplay(p,center,9,90,0x7134B8,Material.BLACK_CONCRETE,15);play(p,"minecraft:block.end_portal.spawn",1f,0.55f);}
+                if (slot == 1) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to lock Orbital Slam.", NamedTextColor.YELLOW)); return; }
+                    Location locked = target.getLocation().clone();
+                    target.setVelocity(new Vector(0, 1.3, 0));
+                    rotatingPointClock(locked, 24);
+                    Bukkit.getScheduler().runTaskLater(this, () -> {
+                        if (target.isValid() && canAffect(p, target)) {
+                            target.setVelocity(new Vector(0, -1.8, 0));
+                            strikeImpact(p, target, 13.0, Material.OBSIDIAN, 0.5, 0.0);
+                        }
+                    }, 25L);
+                    play(p, "minecraft:block.beacon.power_select", 1.0f, 0.6f);
+                } else if (slot == 2) {
+                    gravityDisplay(p, p.getLocation().clone().add(0, 0.6, 0), 6.0, 70, 0x7134B8, Material.CRYING_OBSIDIAN, 9.0);
+                    play(p, "minecraft:entity.generic.explode", 0.9f, 1.25f);
+                } else {
+                    gravityDisplay(p, center, 9.0, 100, 0x7134B8, Material.BLACK_CONCRETE, 15.0);
+                    play(p, "minecraft:block.end_portal.spawn", 1.0f, 0.5f);
+                }
             }
             case "eclipse" -> {
-                if(slot==1){conceal(p,90);dash(p,1.45,0.15);effect(p,PotionEffectType.SPEED,100,2);play(p,"minecraft:entity.enderman.stare",0.9f,0.65f);}
-                else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at an enemy for Nightglass Prison.",NamedTextColor.YELLOW));return;}temporaryCage(p,target,Material.BLACK_STAINED_GLASS,95);potion(target,PotionEffectType.DARKNESS,90,0);potion(target,PotionEffectType.SLOWNESS,90,6);hit(p,target,8);play(p,"minecraft:entity.wither.ambient",0.8f,0.55f);}
-                else {List<LivingEntity> victims=nearby(p,11).stream().sorted(Comparator.comparingDouble(e->e.getLocation().distanceSquared(p.getLocation()))).limit(4).toList();displayDome(center,Material.BLACK_STAINED_GLASS,7,4,18,100);for(int i=0;i<victims.size();i++){LivingEntity e=victims.get(i);Bukkit.getScheduler().runTaskLater(this,()->{if(!e.isValid()||!canAffect(p,e))return;Location behind=e.getLocation().clone().subtract(e.getLocation().getDirection().multiply(1.2));safeTeleport(p,behind);hit(p,e,14);potion(e,PotionEffectType.DARKNESS,65,0);},i*8L);}play(p,"minecraft:entity.ender_dragon.growl",1f,0.6f);}
+                if (slot == 1) {
+                    Location old = p.getLocation().clone();
+                    conceal(p, 88);
+                    dash(p, 1.5, 0.12);
+                    shadowRift(old, 34);
+                    play(p, "minecraft:entity.enderman.stare", 0.9f, 0.65f);
+                } else if (slot == 2) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at an enemy for Nightglass Prison.", NamedTextColor.YELLOW)); return; }
+                    temporaryCage(p, target, Material.BLACK_STAINED_GLASS, 90);
+                    if (target instanceof Player player) lockMovement(player, 62); else immobilize(target, 62);
+                    strikeImpact(p, target, 8.0, Material.OBSIDIAN, 0.25, 0.08);
+                    play(p, "minecraft:entity.wither.ambient", 0.8f, 0.55f);
+                } else {
+                    shadowHunt(p, center, 10.5, 4, 14.0);
+                    play(p, "minecraft:entity.ender_dragon.growl", 1.0f, 0.6f);
+                }
             }
             case "echo" -> {
-                if(slot==1){Vector dir=flatDirection(p);animatedBlockWave(p,dir,15,3,2,Material.QUARTZ_BLOCK,9,PotionEffectType.WEAKNESS,65,0,1.0,0.25);play(p,"minecraft:entity.warden.sonic_boom",0.9f,1.1f);}
-                else if(slot==2){animatedRing(p.getLocation(),Material.SEA_LANTERN,18,6,1.0,50,0.06);for(LivingEntity e:nearby(p.getLocation(),6,p)){hit(p,e,7);push(p,e,1.8,0.55);potion(e,PotionEffectType.WEAKNESS,65,0);}for(Entity e:p.getNearbyEntities(7,5,7))if(e instanceof Projectile)e.setVelocity(e.getVelocity().multiply(-1.25));play(p,"minecraft:block.bell.use",1.2f,0.55f);}
-                else {for(int i=0;i<4;i++){final int n=i;Bukkit.getScheduler().runTaskLater(this,()->{double radius=2.5+n*1.7;animatedRing(p.getLocation(),Material.QUARTZ_BLOCK,22+n*5,radius,0.4,22,0.05);for(LivingEntity e:nearby(p.getLocation(),radius+0.8,p)){double dist=e.getLocation().distance(p.getLocation());if(Math.abs(dist-radius)<1.25){hit(p,e,n==3?14:2.5);push(p,e,0.7,0.35);}}},i*10L);}play(p,"minecraft:entity.warden.sonic_boom",1.1f,0.65f);}
+                if (slot == 1) {
+                    animatedBlockWave(p, forward, 16, 3, 2, Material.QUARTZ_BLOCK, 9.0, null, 0, 0, 1.0, 0.28);
+                    play(p, "minecraft:entity.warden.sonic_boom", 0.95f, 1.1f);
+                } else if (slot == 2) {
+                    resonancePulse(p, p.getLocation().clone(), Material.SEA_LANTERN, 6.0, 25, 7.0, 1.7, 0.5);
+                    for (Entity e : p.getNearbyEntities(7, 5, 7))
+                        if (e instanceof Projectile projectile) projectile.setVelocity(projectile.getVelocity().multiply(-1.25));
+                    play(p, "minecraft:block.bell.use", 1.2f, 0.55f);
+                } else {
+                    for (int i = 0; i < 4; i++) {
+                        final int pulse = i;
+                        Bukkit.getScheduler().runTaskLater(this, () -> resonancePulse(p, p.getLocation().clone(),
+                            Material.QUARTZ_BLOCK, 3.0 + pulse * 1.65, 22, pulse == 3 ? 14.0 : 3.0, 0.8, 0.3), i * 11L);
+                    }
+                    play(p, "minecraft:entity.warden.sonic_boom", 1.1f, 0.65f);
+                }
             }
             case "decay" -> {
-                if(slot==1){temporaryFloor(p,p.getLocation(),3,Material.MYCELIUM,140);for(LivingEntity e:nearby(p.getLocation(),4.5,p)){potion(e,PotionEffectType.WITHER,90,0);potion(e,PotionEffectType.SLOWNESS,65,1);hit(p,e,6);}displayDome(p.getLocation(),Material.MYCELIUM,3.5,2,14,90);play(p,"minecraft:block.spore_blossom.big",1f,0.65f);}
-                else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at an enemy to attach Parasite Harvest.",NamedTextColor.YELLOW));return;}drawBeam(p.getEyeLocation(),target.getEyeLocation(),"ASH",0x59405D,16);new BukkitRunnable(){int n=0;public void run(){if(n++>=5||!target.isValid()){cancel();return;}hit(p,target,2.5);heal(p,0.8);}}.runTaskTimer(this,0L,12L);potion(target,PotionEffectType.WITHER,110,0);play(p,"minecraft:entity.wither.ambient",1f,1.1f);}
-                else {temporaryFloor(p,center,6,Material.MYCELIUM,220);for(LivingEntity e:nearby(center,6,p)){temporaryCage(p,e,Material.MOSS_BLOCK,100);potion(e,PotionEffectType.WITHER,150,1);potion(e,PotionEffectType.WEAKNESS,100,1);hit(p,e,14);}displayDome(center,Material.MOSS_BLOCK,6,3,18,110);flowerBloom(center,6,0x59405D);play(p,"minecraft:block.sculk.spread",1f,0.55f);}
+                if (slot == 1) {
+                    temporaryFloor(p, p.getLocation(), 3, Material.MYCELIUM, 140);
+                    decayPatch(p, p.getLocation().clone(), 4.0, 6.0, 54);
+                    play(p, "minecraft:block.spore_blossom.big", 1.0f, 0.65f);
+                } else if (slot == 2) {
+                    if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to attach Parasite Harvest.", NamedTextColor.YELLOW)); return; }
+                    startTetherVisual(p, target, 70, 0x59405D, "ASH");
+                    strikeImpact(p, target, 6.0, Material.MYCELIUM, 0.2, 0.1);
+                    heal(p, 1.5);
+                    potion(target, PotionEffectType.WITHER, 70, 0);
+                    play(p, "minecraft:entity.wither.ambient", 1.0f, 1.0f);
+                } else {
+                    necroticGrove(p, center, 6.0, 70, 14.0);
+                    play(p, "minecraft:block.sculk.spread", 1.0f, 0.55f);
+                }
             }
-            default -> { return; }
+            default -> p.sendActionBar(Component.text("This relic has no registered choreography.", NamedTextColor.RED));
         }
+    }
+
+    private void strikeImpact(Player owner, LivingEntity target, double damage, Material impactBlock, double knockback, double lift) {
+        if (!canAffect(owner, target)) return;
+        hit(owner, target, damage);
+        Location impact = target.getLocation().clone().add(0, 0.8, 0);
+        target.getWorld().spawnParticle(Particle.BLOCK, impact, 12, 0.22, 0.28, 0.22, 0.02, impactBlock.createBlockData());
+        target.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, impact, 5, 0.16, 0.2, 0.16, 0.02);
+        target.getWorld().playSound(target.getLocation(), "minecraft:entity.player.hurt", SoundCategory.PLAYERS, 0.7f, 1.15f);
+        if (knockback > 0) push(owner, target, knockback, lift);
+    }
+
+    private void rotatingGuard(Player owner, Material material, int duration, double radius, double height) {
+        rotatingGuardAt(owner, material, duration, radius, height);
+    }
+
+    private void rotatingGuardAt(Location center, Material material, int duration, double radius, double height) {
+        List<BlockDisplay> plates = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            double angle = i * Math.PI / 2;
+            BlockDisplay plate = displayBlock(center.clone().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius), material);
+            if (plate != null) plates.add(plate);
+        }
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (age >= duration || plates.isEmpty()) { plates.forEach(ElementalGemsPlugin.this::removeDisplay); cancel(); return; }
+                for (int i = 0; i < plates.size(); i++) {
+                    BlockDisplay plate = plates.get(i);
+                    if (!plate.isValid()) continue;
+                    double angle = age * 0.075 + i * Math.PI / 2;
+                    plate.teleport(center.clone().add(Math.cos(angle) * radius,
+                        height + Math.sin(angle * 2) * 0.18, Math.sin(angle) * radius));
+                }
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void tidalVortex(Player owner, Location center, double radius, int duration) {
+        List<BlockDisplay> inner = displayRing(center.clone().add(0, 0.1, 0), Material.BLUE_ICE, 12, radius * 0.55, 0.25);
+        List<BlockDisplay> outer = displayRing(center.clone().add(0, 0.3, 0), Material.PRISMARINE, 16, radius, 1.1);
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= duration) {
+                    inner.forEach(ElementalGemsPlugin.this::removeDisplay);
+                    outer.forEach(ElementalGemsPlugin.this::removeDisplay);
+                    for (LivingEntity e : nearby(center, radius, owner)) strikeImpact(owner, e, 8.0, Material.BLUE_ICE, 1.0, 0.35);
+                    cancel();
+                    return;
+                }
+                double shrink = Math.max(0.7, 1.0 - age / (double) duration * 0.28);
+                for (int i = 0; i < inner.size(); i++) {
+                    double angle = age * 0.11 + i * Math.PI * 2 / inner.size();
+                    inner.get(i).teleport(center.clone().add(Math.cos(angle) * radius * 0.55 * shrink,
+                        0.15 + Math.sin(angle * 2) * 0.22, Math.sin(angle) * radius * 0.55 * shrink));
+                }
+                for (int i = 0; i < outer.size(); i++) {
+                    double angle = -age * 0.07 + i * Math.PI * 2 / outer.size();
+                    outer.get(i).teleport(center.clone().add(Math.cos(angle) * radius, 0.75 + Math.sin(angle * 2) * 0.25,
+                        Math.sin(angle) * radius));
+                }
+                if (age % 8 == 0) for (LivingEntity e : nearby(center, radius, owner)) pullTo(owner, center, e, 0.32, 0.04);
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void cycloneFunnel(Player owner, Location center, Material material, double radius, int duration, double damage) {
+        List<BlockDisplay> shards = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            double angle = i * Math.PI / 6;
+            BlockDisplay shard = displayBlock(center.clone().add(Math.cos(angle) * radius, 0.4, Math.sin(angle) * radius), material);
+            if (shard != null) shards.add(shard);
+        }
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= duration) {
+                    shards.forEach(ElementalGemsPlugin.this::removeDisplay);
+                    for (LivingEntity e : nearby(center, radius + 0.5, owner)) strikeImpact(owner, e, damage, material, 0.9, 0.8);
+                    cancel();
+                    return;
+                }
+                double squeeze = Math.max(0.8, radius * (1.0 - age / (double) duration * 0.7));
+                for (int i = 0; i < shards.size(); i++) {
+                    double angle = age * 0.16 + i * Math.PI * 2 / shards.size();
+                    shards.get(i).teleport(center.clone().add(Math.cos(angle) * squeeze,
+                        0.45 + (age / 5.0 % 3) * 0.45, Math.sin(angle) * squeeze));
+                }
+                if (age % 8 == 0) for (LivingEntity e : nearby(center, radius, owner)) pullTo(owner, center, e, 0.4, 0.35);
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void eruptAt(Player owner, Location point, Material spike, double damage, long delay, Set<UUID> alreadyHit) {
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (!owner.isOnline()) return;
+            BlockDisplay display = displayBlock(point.clone().add(0, -1.8, 0), spike);
+            if (display == null) return;
+            new BukkitRunnable() {
+                int rise = 0;
+                @Override public void run() {
+                    if (!owner.isOnline() || rise >= 7) {
+                        for (LivingEntity e : nearby(point, 2.25, owner)) {
+                            if (alreadyHit.add(e.getUniqueId())) strikeImpact(owner, e, damage, spike, 0.75, 0.45);
+                        }
+                        particle(point.clone().add(0, 0.7, 0), "EXPLOSION", 1, 0.1, 0.12, 0.1, 0.01, 0xFFB05C, 1f);
+                        removeDisplay(display);
+                        cancel();
+                        return;
+                    }
+                    display.teleport(point.clone().add(0, -1.8 + rise * 0.34, 0));
+                    rise++;
+                }
+            }.runTaskTimer(ElementalGemsPlugin.this, 0L, 2L);
+        }, delay);
+    }
+
+    private void eruptLine(Player owner, Location start, Vector direction, int length, Material spike, Material floor,
+                           double damage, int width) {
+        Set<UUID> hitTargets = new HashSet<>();
+        Vector forward = direction.clone().setY(0).normalize();
+        Vector right = new Vector(-forward.getZ(), 0, forward.getX());
+        for (int step = 1; step <= length; step++) {
+            final int index = step;
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                Location point = start.clone().add(forward.clone().multiply(index));
+                for (int side = -width; side <= width; side++) {
+                    Location tile = point.clone().add(right.clone().multiply(side)).subtract(0, 1, 0);
+                    if (tile.getBlock().getType().isSolid()) setTemporaryBlock(owner, tile, floor, 150);
+                }
+                eruptAt(owner, point, spike, damage, 0L, hitTargets);
+            }, step * 2L);
+        }
+    }
+
+    private void volcanoField(Player owner, Location center, double radius, Material spike, Material floor, double damage, int lifetime) {
+        temporaryFloor(owner, center, (int) Math.ceil(radius), floor, lifetime);
+        Set<UUID> hitTargets = new HashSet<>();
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4;
+            Location vent = center.clone().add(Math.cos(angle) * radius * 0.62, 0, Math.sin(angle) * radius * 0.62);
+            eruptAt(owner, vent, spike, damage, i * 5L, hitTargets);
+        }
+        eruptAt(owner, center, spike, damage, 42L, hitTargets);
+    }
+
+    private void rootGarden(Player owner, Location center, double radius, int lockTicks, double damage) {
+        temporaryFloor(owner, center, (int) Math.ceil(radius), Material.MOSS_BLOCK, 150);
+        Set<UUID> hitTargets = new HashSet<>();
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4;
+            Vector direction = new Vector(Math.cos(angle), 0, Math.sin(angle));
+            Location thorn = center.clone().add(direction.clone().multiply(radius * 0.8));
+            eruptAt(owner, thorn, Material.ROOTED_DIRT, damage, i * 4L, hitTargets);
+            Location wallStart = center.clone().add(direction.clone().multiply(radius * 0.45));
+            temporaryWall(owner, wallStart, direction, 3, 2, Material.OAK_LOG, 100);
+        }
+        for (LivingEntity e : nearby(center, radius, owner)) {
+            if (e instanceof Player player) lockMovement(player, lockTicks);
+            else immobilize(e, lockTicks);
+        }
+    }
+
+    private void healTrustedNearby(Player owner, double radius, double amount) {
+        for (Player ally : Bukkit.getOnlinePlayers()) {
+            if (ally.getWorld() == owner.getWorld()
+                && ally.getLocation().distanceSquared(owner.getLocation()) <= radius * radius
+                && (ally.equals(owner) || isTrusted(owner, ally))) heal(ally, amount);
+        }
+    }
+
+    private void healTrustedAt(Player owner, Location center, double radius, double amount) {
+        for (Player ally : Bukkit.getOnlinePlayers()) {
+            if (ally.getWorld() == center.getWorld() && ally.getLocation().distanceSquared(center) <= radius * radius
+                && (ally.equals(owner) || isTrusted(owner, ally))) heal(ally, amount);
+        }
+    }
+
+    private void riftGate(Location center, int duration) {
+        animatedRing(center.clone().add(0, 0.2, 0), Material.PURPLE_STAINED_GLASS, 12, 1.4, 0.2, duration, 0.16);
+        animatedRing(center.clone().add(0, 0.3, 0), Material.CRYING_OBSIDIAN, 8, 0.8, 1.0, duration, -0.12);
+    }
+
+    private void riftShear(Player owner, Location center, double radius, double damage) {
+        Vector x = new Vector(1, 0, 0), z = new Vector(0, 0, 1);
+        temporaryWall(owner, center, x, 9, 4, Material.PURPLE_STAINED_GLASS, 100);
+        temporaryWall(owner, center, z, 9, 4, Material.CRYING_OBSIDIAN, 100);
+        drawBeam(center.clone().add(-radius, 1, 0), center.clone().add(radius, 1, 0), "REVERSE_PORTAL", 0x9C42E8, 32);
+        drawBeam(center.clone().add(0, 1, -radius), center.clone().add(0, 1, radius), "REVERSE_PORTAL", 0x9C42E8, 32);
+        for (LivingEntity e : nearby(center, radius, owner)) strikeImpact(owner, e, damage, Material.PURPLE_STAINED_GLASS, 1.0, 0.35);
+    }
+
+    private void soulGate(Location center, int duration) {
+        animatedRing(center.clone().add(0, 0.15, 0), Material.SOUL_SAND, 10, 1.15, 0.1, duration, 0.18);
+        animatedRing(center.clone().add(0, 0.2, 0), Material.CRYING_OBSIDIAN, 8, 0.65, 0.8, duration, -0.15);
+    }
+
+    private void soulAfterimages(Player owner, int count) {
+        Location origin = owner.getLocation().clone();
+        Vector back = origin.getDirection().normalize().multiply(-0.8);
+        for (int i = 0; i < count; i++) {
+            Location at = origin.clone().add(back.clone().multiply(i + 1)).add(0, 0.8, 0);
+            BlockDisplay remnant = displayBlock(at, Material.SOUL_SAND);
+            if (remnant != null) removeDisplaysLater(List.of(remnant), 16 + i * 3L);
+        }
+    }
+
+    private void startTetherVisual(Player owner, LivingEntity target, int duration, int rgb, String particleName) {
+        UUID targetId = target.getUniqueId();
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                Entity entity = Bukkit.getEntity(targetId);
+                if (!owner.isOnline() || !(entity instanceof LivingEntity victim) || !victim.isValid() || age >= duration) {
+                    cancel();
+                    return;
+                }
+                drawBeam(owner.getEyeLocation(), victim.getEyeLocation(), particleName, rgb, 10);
+                age += 4;
+            }
+        }.runTaskTimer(this, 0L, 4L);
+    }
+
+    private void soulCourt(Player owner, Location center, double radius, int pylons, double damage) {
+        Set<UUID> struck = new HashSet<>();
+        for (int i = 0; i < pylons; i++) {
+            double angle = i * Math.PI * 2 / pylons;
+            Location point = center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+            eruptAt(owner, point, Material.SOUL_SAND, damage, i * 15L, struck);
+        }
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (owner.isOnline() && !struck.isEmpty()) heal(owner, 1.0);
+        }, pylons * 15L + 20L);
+    }
+
+    private void rotatingPointClock(Location center, int duration) {
+        List<BlockDisplay> hands = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            double angle = i * Math.PI / 2;
+            BlockDisplay hand = displayBlock(center.clone().add(Math.cos(angle) * 1.5, Math.sin(angle) * 0.8, Math.sin(angle) * 1.5),
+                Material.LIGHT_BLUE_STAINED_GLASS);
+            if (hand != null) hands.add(hand);
+        }
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (age >= duration) { hands.forEach(ElementalGemsPlugin.this::removeDisplay); cancel(); return; }
+                for (int i = 0; i < hands.size(); i++) {
+                    double angle = -age * 0.12 + i * Math.PI / 2;
+                    hands.get(i).teleport(center.clone().add(Math.cos(angle) * 1.5, Math.sin(angle) * 0.8, Math.sin(angle) * 1.5));
+                }
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void clockFlash(Location center) {
+        for (int i = 0; i < 12; i++) {
+            double angle = i * Math.PI / 6;
+            Location point = center.clone().add(Math.cos(angle) * 1.45, 0.75, Math.sin(angle) * 1.45);
+            BlockDisplay mark = displayBlock(point, Material.YELLOW_STAINED_GLASS);
+            if (mark != null) removeDisplaysLater(List.of(mark), 18L);
+        }
+        particle(center.clone().add(0, 1, 0), "END_ROD", 14, 0.35, 0.45, 0.35, 0.02, 0xE7C65B, 1f);
+    }
+
+    private void temporalParadox(Player owner, Location center, double radius, int duration, double damage) {
+        Map<UUID, Location> snapshots = new HashMap<>();
+        for (LivingEntity entity : nearby(center, radius, owner)) {
+            snapshots.put(entity.getUniqueId(), entity.getLocation().clone());
+            if (entity instanceof Player player) lockMovement(player, duration);
+            else immobilize(entity, duration);
+        }
+        rotatingPointClock(center.clone().add(0, 1, 0), duration);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            for (Map.Entry<UUID, Location> entry : snapshots.entrySet()) {
+                Entity entity = Bukkit.getEntity(entry.getKey());
+                if (!(entity instanceof LivingEntity victim) || !victim.isValid() || !canAffect(owner, victim)) continue;
+                Location previous = entry.getValue();
+                if (previous.getWorld() == victim.getWorld() && previous.getBlock().isPassable()
+                    && previous.clone().add(0, 1, 0).getBlock().isPassable()) victim.teleport(previous);
+                strikeImpact(owner, victim, damage, Material.YELLOW_STAINED_GLASS, 0.6, 0.3);
+            }
+        }, duration + 2L);
+    }
+
+    private void mudSink(Player owner, Location center, double radius, int duration, double damage) {
+        Set<UUID> struck = new HashSet<>();
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= duration) {
+                    for (LivingEntity e : nearby(center, radius, owner))
+                        if (struck.add(e.getUniqueId())) strikeImpact(owner, e, damage, Material.MUD, 0.7, 0.25);
+                    cancel();
+                    return;
+                }
+                if (age % 10 == 0) {
+                    for (LivingEntity e : nearby(center, radius, owner)) pullTo(owner, center, e, 0.32, 0.02);
+                    ring(center.clone().add(0, 0.12, 0), Math.max(1.0, radius - age * 0.025), 18, "BUBBLE", 0x60452E, 0.9f, 0.05);
+                }
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void iceCocoon(Player owner, int duration) {
+        List<BlockDisplay> shell = new ArrayList<>();
+        for (int y = 0; y < 3; y++) for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4;
+            BlockDisplay part = displayBlock(owner.getLocation().clone().add(Math.cos(angle) * 0.95, y * 0.75 + 0.1,
+                Math.sin(angle) * 0.95), Material.PACKED_ICE);
+            if (part != null) shell.add(part);
+        }
+        effect(owner, PotionEffectType.RESISTANCE, duration, 2);
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= duration) { shell.forEach(ElementalGemsPlugin.this::removeDisplay); cancel(); return; }
+                if (age % 18 == 0) heal(owner, 1.0);
+                Location base = owner.getLocation();
+                for (int i = 0; i < shell.size(); i++) {
+                    int ring = i / 8, point = i % 8;
+                    double angle = point * Math.PI / 4;
+                    shell.get(i).teleport(base.clone().add(Math.cos(angle) * 0.95, ring * 0.75 + 0.1, Math.sin(angle) * 0.95));
+                }
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void crystalCathedral(Player owner, Location center, double radius, int count, double damage) {
+        List<Location> pillars = new ArrayList<>();
+        Set<UUID> struck = new HashSet<>();
+        for (int i = 0; i < count; i++) {
+            double angle = i * Math.PI * 2 / count;
+            Location point = center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+            pillars.add(point);
+            eruptAt(owner, point, Material.AMETHYST_BLOCK, damage, i * 9L, struck);
+        }
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            for (Location point : pillars) drawBeam(point.clone().add(0, 2.5, 0), center.clone().add(0, 1, 0), "END_ROD", 0xD77BFF, 12);
+            for (LivingEntity e : nearby(center, radius + 1.2, owner))
+                if (struck.add(e.getUniqueId())) strikeImpact(owner, e, 5.0, Material.AMETHYST_BLOCK, 0.65, 0.25);
+        }, count * 9L + 20L);
+    }
+
+    private void chainLightning(Player owner, LivingEntity first, int maxTargets, double damage) {
+        Set<UUID> chained = new HashSet<>();
+        LivingEntity current = first;
+        Location origin = owner.getEyeLocation();
+        for (int i = 0; i < maxTargets && current != null; i++) {
+            if (!canAffect(owner, current) || !chained.add(current.getUniqueId())) break;
+            drawBeam(origin, current.getEyeLocation(), "ELECTRIC_SPARK", 0xFFF05A, 18);
+            owner.getWorld().strikeLightningEffect(current.getLocation());
+            strikeImpact(owner, current, damage, Material.YELLOW_STAINED_GLASS, 0.65, 0.22);
+            Location from = current.getLocation();
+            current = nearby(from, 5.0, owner).stream().filter(e -> !chained.contains(e.getUniqueId()))
+                .min(Comparator.comparingDouble(e -> e.getLocation().distanceSquared(from))).orElse(null);
+            origin = from.clone().add(0, 1, 0);
+        }
+    }
+
+    private void shadowRift(Location center, int duration) {
+        animatedRing(center, Material.OBSIDIAN, 8, 1.4, 0.15, duration, 0.18);
+        animatedRing(center.clone().add(0, 0.25, 0), Material.BLACK_STAINED_GLASS, 8, 0.85, 0.9, duration, -0.16);
+    }
+
+    private void shadowHunt(Player owner, Location center, double radius, int maxTargets, double damage) {
+        List<LivingEntity> victims = nearby(center, radius, owner).stream()
+            .sorted(Comparator.comparingDouble(e -> e.getLocation().distanceSquared(owner.getLocation())))
+            .limit(maxTargets).toList();
+        shadowRift(center, 95);
+        for (int i = 0; i < victims.size(); i++) {
+            LivingEntity victim = victims.get(i);
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                if (!victim.isValid() || !canAffect(owner, victim)) return;
+                Location behind = victim.getLocation().clone().subtract(victim.getLocation().getDirection().multiply(1.25));
+                if (safeTeleport(owner, behind)) strikeImpact(owner, victim, damage, Material.OBSIDIAN, 0.8, 0.25);
+            }, i * 10L);
+        }
+    }
+
+    private void resonancePulse(Player owner, Location center, Material material, double radius, int duration,
+                                double damage, double knockback, double lift) {
+        List<BlockDisplay> wave = new ArrayList<>();
+        int count = 18;
+        for (int i = 0; i < count; i++) {
+            double angle = i * Math.PI * 2 / count;
+            BlockDisplay shard = displayBlock(center.clone().add(Math.cos(angle) * 0.5, 0.15, Math.sin(angle) * 0.5), material);
+            if (shard != null) wave.add(shard);
+        }
+        Set<UUID> struck = new HashSet<>();
+        new BukkitRunnable() {
+            int age = 0;
+            double previous = 0.4;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= duration) { wave.forEach(ElementalGemsPlugin.this::removeDisplay); cancel(); return; }
+                double current = 0.5 + (radius - 0.5) * age / (double) duration;
+                for (int i = 0; i < wave.size(); i++) {
+                    double angle = i * Math.PI * 2 / wave.size();
+                    wave.get(i).teleport(center.clone().add(Math.cos(angle) * current,
+                        0.1 + Math.sin(angle * 3 + age * 0.1) * 0.18, Math.sin(angle) * current));
+                }
+                if (age % 2 == 0) for (LivingEntity e : nearby(center, current + 1.0, owner)) {
+                    double distance = e.getLocation().distance(center);
+                    if (distance >= previous - 0.85 && distance <= current + 0.85 && struck.add(e.getUniqueId()))
+                        strikeImpact(owner, e, damage, material, knockback, lift);
+                }
+                previous = current;
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void nightmareCrown(Player owner, Location center, double radius, int duration, double damage) {
+        List<BlockDisplay> shards = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4;
+            BlockDisplay shard = displayBlock(center.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius),
+                Material.PURPLE_STAINED_GLASS);
+            if (shard != null) shards.add(shard);
+        }
+        Map<UUID, Location> marked = new HashMap<>();
+        for (LivingEntity e : nearby(center, radius, owner)) {
+            marked.put(e.getUniqueId(), e.getLocation().clone());
+            if (e instanceof Player player) lockMovement(player, duration);
+            else immobilize(e, duration);
+            temporaryCage(owner, e, Material.PURPLE_STAINED_GLASS, duration + 12);
+        }
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= duration) {
+                    shards.forEach(ElementalGemsPlugin.this::removeDisplay);
+                    for (UUID id : marked.keySet()) {
+                        Entity entity = Bukkit.getEntity(id);
+                        if (entity instanceof LivingEntity victim && victim.isValid() && canAffect(owner, victim))
+                            strikeImpact(owner, victim, damage, Material.MAGENTA_STAINED_GLASS, 1.0, 0.4);
+                    }
+                    cancel();
+                    return;
+                }
+                for (int i = 0; i < shards.size(); i++) {
+                    double angle = age * 0.09 + i * Math.PI * 2 / shards.size();
+                    shards.get(i).teleport(center.clone().add(Math.cos(angle) * radius,
+                        0.3 + Math.sin(angle * 2) * 0.5, Math.sin(angle) * radius));
+                }
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void ashBurst(Player owner, Location center, double radius, double damage) {
+        sphere(center.clone().add(0, 1, 0), radius, 44, "WHITE_ASH", 0xA6A6A6, 1.1f);
+        for (LivingEntity e : nearby(center, radius, owner)) {
+            strikeImpact(owner, e, damage, Material.BLACKSTONE, 0.75, 0.25);
+            if (e instanceof Player player) player.removePotionEffect(PotionEffectType.BLINDNESS);
+        }
+        owner.getWorld().playSound(center, "minecraft:block.fire.extinguish", SoundCategory.PLAYERS, 1.0f, 0.65f);
+    }
+
+    private void ashTrail(Player owner, Location origin, int length, int rgb) {
+        Vector direction = flatDirection(owner).multiply(-1);
+        for (int i = 0; i < length; i++) {
+            Location point = origin.clone().add(direction.clone().multiply(i)).add(0, 0.3, 0);
+            particle(point, "WHITE_ASH", 3, 0.18, 0.25, 0.18, 0.01, rgb, 0.9f);
+        }
+    }
+
+    private void hazeMaze(Player owner, Location center, Vector forward, int width, int height, int lifetime) {
+        Vector side = new Vector(-forward.getZ(), 0, forward.getX());
+        for (int lane = -1; lane <= 1; lane += 2) {
+            Location start = center.clone().add(side.clone().multiply(lane * width / 2.0));
+            temporaryWall(owner, start, forward, width, height, Material.GRAY_STAINED_GLASS, lifetime);
+        }
+        for (int depth = 2; depth <= 6; depth += 2) {
+            Location cross = center.clone().add(forward.clone().multiply(depth));
+            temporaryWall(owner, cross, side, width, height, Material.LIGHT_GRAY_STAINED_GLASS, lifetime);
+        }
+    }
+
+    private void mistCorridor(Player owner, Location center, Vector forward, int length, int height, int lifetime) {
+        Vector side = new Vector(-forward.getZ(), 0, forward.getX());
+        for (int lane : new int[]{-1, 1}) {
+            Location wall = center.clone().add(side.clone().multiply(lane * 3.0));
+            temporaryWall(owner, wall, forward, length, height, Material.LIGHT_BLUE_STAINED_GLASS, lifetime);
+        }
+        for (int i = 0; i < length; i += 2) {
+            Location point = center.clone().add(forward.clone().multiply(i));
+            particle(point.add(0, 1.2, 0), "CLOUD", 5, 0.7, 0.35, 0.7, 0.01, 0xB8E9F5, 0.9f);
+        }
+    }
+
+    private void canopyBridge(Player owner, Location center, Vector forward, int width, int lifetime) {
+        Vector side = new Vector(-forward.getZ(), 0, forward.getX());
+        for (int x = -width / 2; x <= width / 2; x++) {
+            Location trunk = center.clone().add(side.clone().multiply(x)).subtract(0, 1, 0);
+            if (trunk.getBlock().getType().isSolid()) setTemporaryBlock(owner, trunk, Material.OAK_LOG, lifetime);
+            Location leaf = center.clone().add(side.clone().multiply(x)).add(0, 2.5, 0);
+            if (leaf.getBlock().getType().isAir()) setTemporaryBlock(owner, leaf, Material.OAK_LEAVES, lifetime);
+        }
+    }
+
+    private void acidPool(Player owner, Location center, double radius, int duration) {
+        Set<UUID> marked = new HashSet<>();
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= duration) { cancel(); return; }
+                if (age % 12 == 0) {
+                    for (LivingEntity e : nearby(center, radius, owner)) {
+                        if (marked.add(e.getUniqueId())) strikeImpact(owner, e, 6.0, Material.LIME_TERRACOTTA, 0.35, 0.1);
+                        else if (e instanceof Player player) player.setFireTicks(Math.max(player.getFireTicks(), 10));
+                    }
+                    ring(center, Math.max(0.8, radius - age * 0.03), 24, "BUBBLE", 0xA3F02B, 0.9f, 0.1);
+                }
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void toxicBloom(Player owner, Location center, double radius, int vents, double damage) {
+        temporaryFloor(owner, center, (int) Math.ceil(radius), Material.LIME_TERRACOTTA, 180);
+        Set<UUID> struck = new HashSet<>();
+        for (int i = 0; i < vents; i++) {
+            double angle = i * Math.PI * 2 / vents;
+            Location vent = center.clone().add(Math.cos(angle) * radius * 0.65, 0, Math.sin(angle) * radius * 0.65);
+            eruptAt(owner, vent, Material.SLIME_BLOCK, damage, i * 6L, struck);
+        }
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            for (LivingEntity e : nearby(center, radius, owner)) {
+                if (struck.add(e.getUniqueId())) strikeImpact(owner, e, 5.0, Material.LIME_TERRACOTTA, 0.6, 0.25);
+            }
+        }, vents * 6L + 18L);
+    }
+
+    private void decayPatch(Player owner, Location center, double radius, double damage, int duration) {
+        Set<UUID> struck = new HashSet<>();
+        for (int i = 0; i < 12; i++) {
+            double angle = i * Math.PI / 6;
+            Location spore = center.clone().add(Math.cos(angle) * radius, 0.1, Math.sin(angle) * radius);
+            particle(spore, "SPORE_BLOSSOM_AIR", 5, 0.08, 0.15, 0.08, 0.01, 0x59405D, 1f);
+        }
+        for (LivingEntity e : nearby(center, radius, owner)) {
+            if (struck.add(e.getUniqueId())) {
+                strikeImpact(owner, e, damage, Material.MYCELIUM, 0.5, 0.15);
+                potion(e, PotionEffectType.WITHER, duration, 0);
+            }
+        }
+    }
+
+    private void necroticGrove(Player owner, Location center, double radius, int duration, double damage) {
+        temporaryFloor(owner, center, (int) Math.ceil(radius), Material.MYCELIUM, 210);
+        temporaryFloor(owner, center, 3, Material.ROOTED_DIRT, 210);
+        Set<UUID> struck = new HashSet<>();
+        for (int i = 0; i < 10; i++) {
+            double angle = i * Math.PI * 2 / 10;
+            Vector direction = new Vector(Math.cos(angle), 0, Math.sin(angle));
+            Location root = center.clone().add(direction.clone().multiply(radius * 0.72));
+            temporaryWall(owner, root, direction, 3, 2, Material.MOSS_BLOCK, 130);
+            eruptAt(owner, root, Material.MYCELIUM, damage, i * 5L, struck);
+        }
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            for (LivingEntity e : nearby(center, radius, owner)) {
+                if (struck.add(e.getUniqueId())) strikeImpact(owner, e, 5.0, Material.MYCELIUM, 0.75, 0.3);
+                potion(e, PotionEffectType.WITHER, duration, 0);
+            }
+        }, 68L);
+    }
+
+    private void lightningArray(Player owner, Location center, int strikes, double radius, double damage) {
+        Set<UUID> struck = new HashSet<>();
+        for (int i = 0; i < strikes; i++) {
+            final int strike = i;
+            double angle = i * Math.PI * 2 / strikes;
+            Location point = center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+            BlockDisplay rod = displayBlock(point.clone().add(0, 3.5, 0), Material.LIGHTNING_ROD);
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                if (rod != null) removeDisplay(rod);
+                if (!owner.isOnline()) return;
+                owner.getWorld().strikeLightningEffect(point);
+                for (LivingEntity e : nearby(point, 2.6, owner)) {
+                    if (struck.add(e.getUniqueId())) strikeImpact(owner, e, damage, Material.YELLOW_STAINED_GLASS, 0.8, 0.35);
+                }
+                owner.getWorld().playSound(point, "minecraft:entity.lightning_bolt.impact", SoundCategory.PLAYERS, 0.7f, 1.3f + strike * 0.03f);
+            }, i * 7L + 12L);
+        }
+    }
+
+    private void nightmareCrown(Player owner, Location center, double radius, int duration, double damage) {
+        List<BlockDisplay> shards = new ArrayList<>();
+        Map<UUID, Location> marked = new HashMap<>();
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4;
+            BlockDisplay shard = displayBlock(center.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius),
+                Material.PURPLE_STAINED_GLASS);
+            if (shard != null) shards.add(shard);
+        }
+        for (LivingEntity e : nearby(center, radius, owner)) {
+            marked.put(e.getUniqueId(), e.getLocation().clone());
+            if (e instanceof Player player) lockMovement(player, duration);
+            else immobilize(e, duration);
+            temporaryCage(owner, e, Material.PURPLE_STAINED_GLASS, duration + 12);
+        }
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= duration) {
+                    shards.forEach(ElementalGemsPlugin.this::removeDisplay);
+                    for (UUID id : marked.keySet()) {
+                        Entity entity = Bukkit.getEntity(id);
+                        if (entity instanceof LivingEntity victim && victim.isValid() && canAffect(owner, victim))
+                            strikeImpact(owner, victim, damage, Material.MAGENTA_STAINED_GLASS, 1.0, 0.4);
+                    }
+                    cancel();
+                    return;
+                }
+                for (int i = 0; i < shards.size(); i++) {
+                    double angle = age * 0.09 + i * Math.PI * 2 / shards.size();
+                    shards.get(i).teleport(center.clone().add(Math.cos(angle) * radius,
+                        0.3 + Math.sin(angle * 2) * 0.5, Math.sin(angle) * radius));
+                }
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
     }
 
     private boolean hitAllowed(LivingEntity target, Player caster) { return canAffect(caster, target); }
@@ -2017,7 +3003,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     }
 
     private void performAbility(Player p, String id, int slot, LivingEntity target) {
-        performAbilityV3(p,id,slot,target);
+        performAbilityV4(p, id, slot, target);
     }
 
     // ---- Ability choreography helpers -------------------------------------------------------
