@@ -1817,6 +1817,120 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         }.runTaskTimer(this,0L,2L);
     }
 
+    private void solarCrown(Player owner, Location center, double radius, double damage, int terrainTicks) {
+        List<BlockDisplay> crown = new ArrayList<>();
+        BlockDisplay core = displayBlock(center.clone().add(0, 9, 0), Material.MAGMA_BLOCK);
+        if (core != null) crown.add(core);
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4;
+            BlockDisplay flare = displayBlock(center.clone().add(Math.cos(angle) * 2.4, 8.2, Math.sin(angle) * 2.4),
+                i % 2 == 0 ? Material.ORANGE_GLAZED_TERRACOTTA : Material.MAGMA_BLOCK);
+            if (flare != null) crown.add(flare);
+        }
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= 18) {
+                    crown.forEach(ElementalGemsPlugin.this::removeDisplay);
+                    temporaryFloor(owner, center, (int) Math.ceil(radius), Material.MAGMA_BLOCK, terrainTicks);
+                    temporaryFloor(owner, center, 2, Material.NETHERRACK, terrainTicks);
+                    novaAt(center.clone().add(0, 0.5, 0), radius, 0xFF6A16, 36);
+                    Set<UUID> struck = new HashSet<>();
+                    for (LivingEntity e : nearby(center, radius, owner)) {
+                        if (struck.add(e.getUniqueId())) {
+                            strikeImpact(owner, e, damage, Material.MAGMA_BLOCK, 1.1, 0.65);
+                            e.setFireTicks(100);
+                        }
+                    }
+                    owner.getWorld().playSound(center, "minecraft:entity.generic.explode", SoundCategory.PLAYERS, 1.25f, 0.55f);
+                    cancel();
+                    return;
+                }
+                double y = 9.0 - age * 0.43;
+                if (core != null && core.isValid()) core.teleport(center.clone().add(0, y, 0));
+                for (int i = 1; i < crown.size(); i++) {
+                    double angle = age * 0.16 + (i - 1) * Math.PI / 4;
+                    crown.get(i).teleport(center.clone().add(Math.cos(angle) * (2.4 - age * 0.045),
+                        y - 0.8 + Math.sin(angle * 2) * 0.35, Math.sin(angle) * (2.4 - age * 0.045)));
+                }
+                if (age % 3 == 0) particle(center.clone().add(0, y, 0), "FLAME", 8, 0.4, 0.35, 0.4, 0.02, 0xFF6A16, 1f);
+                age++;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void cinderFront(Player owner, Vector direction, int length, double damage) {
+        Vector forward = direction.clone().setY(0).normalize();
+        Vector side = new Vector(-forward.getZ(), 0, forward.getX());
+        Location origin = owner.getLocation().clone().add(0, 0.4, 0);
+        List<BlockDisplay> debris = new ArrayList<>();
+        for (int i = 0; i < 14; i++) {
+            double lateral = ((i % 5) - 2) * 0.65;
+            double height = 0.2 + (i % 4) * 0.62;
+            Location at = origin.clone().add(forward.clone().multiply((i % 3) * 0.45)).add(side.clone().multiply(lateral)).add(0, height, 0);
+            BlockDisplay bit = displayBlock(at, i % 3 == 0 ? Material.BLACKSTONE : Material.BASALT);
+            if (bit != null) debris.add(bit);
+        }
+        Set<UUID> struck = new HashSet<>();
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || age >= length * 2) {
+                    debris.forEach(ElementalGemsPlugin.this::removeDisplay);
+                    cancel();
+                    return;
+                }
+                Location front = origin.clone().add(forward.clone().multiply(age * 0.5));
+                for (int i = 0; i < debris.size(); i++) {
+                    BlockDisplay bit = debris.get(i);
+                    double lateral = ((i % 5) - 2) * 0.65;
+                    double height = 0.2 + (i % 4) * 0.62;
+                    Location at = front.clone().add(forward.clone().multiply((i % 3) * 0.45))
+                        .add(side.clone().multiply(lateral)).add(0, height + Math.sin(age * 0.25 + i) * 0.18, 0);
+                    bit.teleport(at);
+                }
+                if (age % 2 == 0) {
+                    particle(front.clone().add(0, 1.0, 0), "WHITE_ASH", 18, 1.0, 0.8, 1.0, 0.02, 0xA6A6A6, 1f);
+                    for (LivingEntity e : nearby(front, 2.25, owner)) {
+                        if (struck.add(e.getUniqueId())) {
+                            strikeImpact(owner, e, damage, Material.BASALT, 1.2, 0.35);
+                            e.setFireTicks(70);
+                        }
+                    }
+                }
+                age++;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void echoRay(Player owner, double range, double damage) {
+        Location start = owner.getEyeLocation().clone();
+        Vector direction = start.getDirection().normalize();
+        Location end = start.clone().add(direction.clone().multiply(range));
+        drawBeam(start, end, "SONIC_BOOM", 0x39C9B6, 42);
+        spiral(start.clone().add(direction.clone().multiply(range * 0.45)), 1.25, 0.8, 36, "SCULK_SOUL", 0x39C9B6);
+        Set<UUID> struck = new HashSet<>();
+        for (LivingEntity e : lineTargets(owner, direction, range, 1.35)) {
+            if (!struck.add(e.getUniqueId())) continue;
+            strikeImpact(owner, e, damage, Material.QUARTZ_BLOCK, 1.0, 0.3);
+        }
+    }
+
+    private void nightmareBurst(Player owner, double range, double damage) {
+        coneVisual(owner, range, 0xC6A0FF, "WITCH");
+        for (LivingEntity e : coneTargets(owner, range, 0.72)) {
+            strikeImpact(owner, e, damage, Material.PURPLE_STAINED_GLASS, 0.65, 0.2);
+            potion(e, PotionEffectType.DARKNESS, 28, 0);
+        }
+        Location focal = owner.getEyeLocation().clone().add(owner.getEyeLocation().getDirection().multiply(range * 0.6));
+        for (int i = 0; i < 5; i++) {
+            double angle = i * Math.PI * 2 / 5;
+            BlockDisplay shard = displayBlock(focal.clone().add(Math.cos(angle) * 0.8, (i % 2) * 0.4, Math.sin(angle) * 0.8),
+                Material.PURPLE_STAINED_GLASS);
+            if (shard != null) removeDisplaysLater(List.of(shard), 18L);
+        }
+    }
+
     private void displayDome(Location center, Material material, double radius, int rings, int segments, int lifetime) {
         List<BlockDisplay> parts = new ArrayList<>();
         for (int y=0;y<rings;y++) {
@@ -1915,7 +2029,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                     temporaryFloor(p, center, 3, Material.MAGMA_BLOCK, 180);
                     play(p, "minecraft:entity.blaze.shoot", 1.2f, 0.65f);
                 } else {
-                    volcanoField(p, center, 7.0, Material.MAGMA_BLOCK, Material.BASALT, 15.0, 230);
+                    solarCrown(p, center, 6.5, 15.0, 205);
                     play(p, "minecraft:entity.generic.explode", 1.3f, 0.55f);
                 }
             }
@@ -2038,12 +2152,13 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             case "prism" -> {
                 if (slot == 1) {
                     if (target == null) { p.sendActionBar(Component.text("Aim at a target before releasing Shard Relay.", NamedTextColor.YELLOW)); return; }
+                    Set<UUID> struckByVolley = new HashSet<>();
                     for (int i = 0; i < 6; i++) {
                         final int shard = i;
                         Bukkit.getScheduler().runTaskLater(this, () -> {
                             if (!p.isOnline() || !target.isValid() || !canAffect(p, target)) return;
                             Location mark = target.getLocation().clone().add((shard % 3 - 1) * 0.4, 0.8 + (shard / 3) * 0.35, 0);
-                            displayProjectileAt(p, mark, Material.AMETHYST_BLOCK, 28, 0.82, 5.2);
+                            displayProjectileAt(p, mark, Material.AMETHYST_BLOCK, 28, 0.82, 5.2, struckByVolley);
                         }, i * 3L);
                     }
                     play(p, "minecraft:block.amethyst_block.chime", 1.0f, 1.65f);
@@ -2099,12 +2214,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                     ashTrail(p, old, 8, 0xA6A6A6);
                     play(p, "minecraft:entity.illusioner.mirror_move", 0.9f, 0.6f);
                 } else {
-                    animatedBlockWave(p, forward, 18, 7, 4, Material.BASALT, 13.5, null, 0, 0, 1.35, 0.45);
-                    temporaryTrail(p, p.getLocation(), forward, 11, Material.BLACKSTONE, 180);
-                    for (LivingEntity e : lineTargets(p, forward, 18, 4.0)) {
-                        e.setFireTicks(90);
-                        strikeImpact(p, e, 13.5, Material.BASALT, 1.3, 0.4);
-                    }
+                    cinderFront(p, forward, 18, 13.5);
                     play(p, "minecraft:entity.blaze.ambient", 1.2f, 0.55f);
                 }
             }
@@ -2213,7 +2323,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             }
             case "phantom" -> {
                 if (slot == 1) {
-                    resonancePulse(p, p.getLocation().clone(), Material.PURPLE_STAINED_GLASS, 4.5, 30, 6.0, 1.15, 0.55);
+                    nightmareBurst(p, 7.0, 6.5);
                     play(p, "minecraft:entity.warden.sonic_boom", 0.9f, 0.9f);
                 } else if (slot == 2) {
                     if (target == null) { p.sendActionBar(Component.text("Aim at a target to open Nightmare Cage.", NamedTextColor.YELLOW)); return; }
@@ -2286,7 +2396,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             }
             case "echo" -> {
                 if (slot == 1) {
-                    animatedBlockWave(p, forward, 16, 3, 2, Material.QUARTZ_BLOCK, 9.0, null, 0, 0, 1.0, 0.28);
+                    echoRay(p, 15.0, 9.0);
                     play(p, "minecraft:entity.warden.sonic_boom", 0.95f, 1.1f);
                 } else if (slot == 2) {
                     resonancePulse(p, p.getLocation().clone(), Material.SEA_LANTERN, 6.0, 25, 7.0, 1.7, 0.5);
