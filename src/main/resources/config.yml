@@ -1,17 +1,18 @@
-# ElementGems 3.0.0 configuration
-# Gems can only be carried in normal player storage slots or offhand.
+# ElementGems 4.0.0
+# Active gems must remain in the offhand to use abilities.
 default-gem-limit: 1
 limits: {}
 
-# Temporary terrain edits restore original block states automatically.
+# Temporary terrain edits restore original blocks automatically.
 terrain-effects:
   enabled: true
   duration-seconds: 12
-  # WorldGuard and GriefPrevention are checked when detected. Known other claim plugins
-  # disable real block edits until a dedicated integration is provided.
+  # WorldGuard and GriefPrevention are checked when detected.
+  # Unknown claim plugins disable real block edits until an adapter is added.
   fail-closed-on-unknown-protection-plugin: true
 
-# Desired final health-point damage after armor + Protection enchantment mitigation.
+# Desired final health-point damage after armor and Protection-enchantment mitigation.
+# 4.0 health points = 2 hearts; 7.0-8.0 health points = 3.5-4 hearts.
 combat:
   min-normal-hit-health: 4.0
   max-single-hit-health: 10.0
