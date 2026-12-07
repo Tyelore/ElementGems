@@ -199,7 +199,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             a("Smoke Veil", "Deploy a real screen of pale glass-like smoke panels, then vanish completely from other players for a brief reposition. Your armor and held items disappear with you.", "☁", 35),
             a("Mirror Shift", "Place a departure mirror and a second mirror at your escape point. You blink between them, leaving two temporary translucent screens that break line of sight.", "◉", 103),
             a("Dead Air Maze", "Raise a temporary maze of translucent grey panels across a wide area. Enemies are slowed and disoriented inside while you move unseen through the smoke.", "☷", 273),
-            "Still Mist", "Crouch without moving to vanish completely for a short moment; moving or attacking ends the concealment.",
+            "Still Mist", "Crouch in place to dissolve from view for a short concealment window. Its separate recovery prevents repeated vanish chaining.",
             "minecraft:block.fire.ambient", "minecraft:entity.phantom.ambient", "minecraft:entity.illusioner.mirror_move"),
         gem("glacier", "Glacier", 0xBDEEFF, "❄", "SNOWFLAKE", "END_ROD",
             a("Ice Needle", "Launch a compact packed-ice projectile that freezes the first target it touches. A sharp crystal shell forms around the impact point and cracks away moments later.", "❄", 35),
@@ -3462,6 +3462,15 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLockedTeleport(PlayerTeleportEvent event) {
+        long until = movementLockUntil.getOrDefault(event.getPlayer().getUniqueId(), 0L);
+        if (until > System.currentTimeMillis()
+            && event.getCause() != PlayerTeleportEvent.TeleportCause.PLUGIN) {
+            event.setCancelled(true);
+        }
+    }
+
     private void immobilize(LivingEntity entity, int durationTicks) {
         if (entity == null || !entity.isValid()) return;
         entity.setVelocity(new Vector(0, 0, 0));
@@ -3539,11 +3548,6 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             }
             if (state.id().equals("glacier") && event.getCause() == EntityDamageEvent.DamageCause.FREEZE)
                 event.setDamage(event.getDamage() * 0.4);
-            if (state.id().equals("crimson") && victim.getHealth() <= victim.getMaxHealth() * 0.4
-                && now >= bloodPriceReady.getOrDefault(id, 0L)) {
-                heal(victim, 1.0);
-                bloodPriceReady.put(id, now + 25000L);
-            }
             if (state.id().equals("alloy") && event instanceof EntityDamageByEntityEvent
                 && passiveReady(victim, "alloy-reactive-plating", 18000L)) {
                 event.setDamage(event.getDamage() * 0.78);
@@ -3590,11 +3594,6 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                     }
                 });
             }
-            if (state.id().equals("haze") && victim.isSneaking()
-                && passiveReady(victim, "haze-under-fire", 15000L)) {
-                conceal(victim, 34);
-                particle(victim.getLocation(), "CAMPFIRE_COSY_SMOKE", 12, 0.22, 0.35, 0.22, 0.01, 0xA6A6B8, 1f);
-            }
             if (state.id().equals("wraith") && event.getFinalDamage() >= 4.0
                 && now >= afterimageReady.getOrDefault(id, 0L)) {
                 afterimageReady.put(id, now + 24000L);
@@ -3629,10 +3628,12 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSneak(PlayerToggleSneakEvent event) {
         if (!event.isSneaking()) return;
-        GemState state = activeGem(event.getPlayer());
-        if (state == null || !state.id().equals("haze") || state.pristine() == -3) return;
         Player player = event.getPlayer();
-        if (passiveReady(player, "haze-still-mist", 10000L)) {
+        Vector velocity = player.getVelocity();
+        if (!player.isOnGround() || velocity.getX() * velocity.getX() + velocity.getZ() * velocity.getZ() > 0.0025) return;
+        GemState state = activeGem(player);
+        if (state == null || !state.id().equals("haze") || state.pristine() == -3) return;
+        if (passiveReady(player, "haze-still-mist", 14000L)) {
             conceal(player, 40);
             player.getWorld().playSound(player.getLocation(), "minecraft:block.fire.extinguish", SoundCategory.PLAYERS, 0.75f, 1.15f);
             particle(player.getLocation().add(0, 1, 0), "CAMPFIRE_COSY_SMOKE", 20, 0.3, 0.55, 0.3, 0.015, 0xA6A6B8, 1f);
