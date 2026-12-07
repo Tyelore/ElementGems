@@ -208,7 +208,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             "Cold Blooded", "Slowness is shaken off and freeze damage is reduced; no repeated speed potion is applied.",
             "minecraft:block.glass.hit", "minecraft:block.powder_snow.step", "minecraft:block.glass.break"),
         gem("crimson", "Crimson", 0xB51235, "♥", "DAMAGE_INDICATOR", "DRIPPING_WATER",
-            a("Sanguine Thread", "Fire a blood-red tether into your target. The thread pulses several times, draining their health and returning a portion to you.", "♥", 35),
+            a("Sanguine Thread", "A blood-red tether stays visibly attached for four heartbeats. Each pulse lands one deliberate impact and returns a small portion of the target's vitality to you.", "♥", 35),
             a("Heartbeat Rush", "Enter a combat rhythm: your next melee hit is empowered with a wound effect, while a short regeneration surge keeps you fighting.", "†", 103),
             a("Red Eclipse", "A crimson field blooms around you. Your strikes gain lifesteal and nearby enemies are marked by a blood-moon pulse before the field detonates.", "☾", 273),
             "Blood Rebate", "A player elimination restores a limited amount of health once per cooldown, rewarding a confirmed finish.",
@@ -257,7 +257,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             "minecraft:block.note_block.bell", "minecraft:block.bell.use", "minecraft:entity.warden.sonic_boom"),
         gem("decay", "Decay", 0x59405D, "✥", "SPORE_BLOSSOM_AIR", "ASH",
             a("Rotseed", "Plant a rotseed at your feet. A temporary mycelium patch spreads across the ground and withers enemies who stand on it.", "✥", 35),
-            a("Parasite Harvest", "Attach a necrotic parasite to the target. It drains them in timed pulses and returns stolen vitality to you with each successful tick.", "⌁", 103),
+            a("Parasite Harvest", "A visible ash-thread parasite latches onto one target. Four timed pulses strike along the tether, then leave a brief wither mark while returning stolen vitality to you.", "⌁", 103),
             a("Necrotic Orchard", "A dead grove of mycelium and roots spreads through the arena. Enemies are trapped in its briar cages and withered by a final necrotic bloom.", "✥", 273),
             "Rotproof", "Wither is cleared quickly, and a confirmed melee hit occasionally leaves a short decay mark.",
             "minecraft:block.spore_blossom.big", "minecraft:entity.wither.ambient", "minecraft:block.sculk.spread")
@@ -2306,9 +2306,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             case "crimson" -> {
                 if (slot == 1) {
                     if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to attach Sanguine Thread.", NamedTextColor.YELLOW)); return; }
-                    startTetherVisual(p, target, 42, 0xB51235, "DAMAGE_INDICATOR");
-                    strikeImpact(p, target, 8.0, Material.REDSTONE_BLOCK, 0.25, 0.05);
-                    heal(p, 2.0);
+                    drainingTether(p, target, 4, 6, 2.0, Material.REDSTONE_BLOCK, 0xB51235,
+                        "DAMAGE_INDICATOR", 0.5, null, 0);
                     play(p, "minecraft:entity.player.hurt", 1.0f, 0.6f);
                 } else if (slot == 2) {
                     empoweredHits.add(p.getUniqueId());
@@ -2455,10 +2454,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                     play(p, "minecraft:block.spore_blossom.big", 1.0f, 0.65f);
                 } else if (slot == 2) {
                     if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to attach Parasite Harvest.", NamedTextColor.YELLOW)); return; }
-                    startTetherVisual(p, target, 70, 0x59405D, "ASH");
-                    strikeImpact(p, target, 6.0, Material.MYCELIUM, 0.2, 0.1);
-                    heal(p, 1.5);
-                    potion(target, PotionEffectType.WITHER, 70, 0);
+                    drainingTether(p, target, 4, 8, 2.0, Material.MYCELIUM, 0x59405D,
+                        "ASH", 0.45, PotionEffectType.WITHER, 70);
                     play(p, "minecraft:entity.wither.ambient", 1.0f, 1.0f);
                 } else {
                     necroticGrove(p, center, 6.0, 70, 14.0);
@@ -2692,6 +2689,40 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                 age += 4;
             }
         }.runTaskTimer(this, 0L, 4L);
+    }
+
+    private void drainingTether(Player owner, LivingEntity target, int pulses, int intervalTicks,
+                                 double pulseBudget, Material impactMaterial, int rgb, String beamParticle,
+                                 double healingPerPulse, PotionEffectType finishingEffect, int finishingTicks) {
+        if (!canAffect(owner, target) || pulses <= 0) return;
+        UUID targetId = target.getUniqueId();
+        new BukkitRunnable() {
+            int age = 0;
+            int delivered = 0;
+            @Override public void run() {
+                Entity entity = Bukkit.getEntity(targetId);
+                if (!owner.isOnline() || !(entity instanceof LivingEntity victim)
+                    || !victim.isValid() || !canAffect(owner, victim) || age > pulses * intervalTicks + 6) {
+                    cancel();
+                    return;
+                }
+                drawBeam(owner.getEyeLocation(), victim.getEyeLocation(), beamParticle, rgb, 12);
+                if (age % intervalTicks == 0 && delivered < pulses) {
+                    strikeImpact(owner, victim, pulseBudget, impactMaterial, 0.18, 0.04);
+                    if (healingPerPulse > 0) heal(owner, healingPerPulse);
+                    victim.getWorld().playSound(victim.getLocation(), "minecraft:block.conduit.ambient",
+                        SoundCategory.PLAYERS, 0.35f, 0.8f + delivered * 0.12f);
+                    delivered++;
+                    if (delivered >= pulses) {
+                        if (finishingEffect != null && finishingTicks > 0)
+                            potion(victim, finishingEffect, finishingTicks, 0);
+                        cancel();
+                        return;
+                    }
+                }
+                age += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
     }
 
     private void soulCourt(Player owner, Location center, double radius, int pylons, double damage) {
