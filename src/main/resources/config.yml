@@ -1,0 +1,25 @@
+# ElementGems 2.0 configuration
+# Each player's active gem state is saved below players automatically.
+# Positive Pristine reduces cooldowns by 5% per point (maximum 15% at +3).
+# Ability cooldowns: main abilities 9 seconds; ultimate 60 seconds.
+
+players: {}
+
+visuals:
+  # Ambient aura density was reduced to avoid obscuring the player.
+  aura-interval-ticks: 5
+  awakened-halo: true
+
+progression:
+  pristine-min: -3
+  pristine-max: 3
+  pristine-cooldown-reduction-per-level: 0.05
+  main-ability-cooldown-seconds: 9
+  ultimate-cooldown-seconds: 60
+  # PvP death drops one Upgrader when tier 3 -> 2 or tier 2 -> 1.
+  # PvP death at tier 1 never drops an Upgrader.
+  pvp-pristine-loss: 1
+
+recipes:
+  # Recipe viewer hides the Upgrader recipe from non-OP players.
+  hide-upgrader-recipe-from-non-ops: true
