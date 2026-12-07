@@ -321,7 +321,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         }
         getServer().getPluginManager().registerEvents(this, this);
         Bukkit.getScheduler().runTaskTimer(this, this::tickPlayers, 1L, 2L);
-        getLogger().info("ElementGems 3.0 loaded: 24 gems, 72 redesigned abilities, temporary terrain, protection checks, trust and charge bars.");
+        getLogger().info("ElementGems 4.0 loaded: 24 element-specific ability suites, distinct passives, protected terrain and PvP progression.");
     }
 
     @Override public void onDisable() {
@@ -481,7 +481,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         adminCommandLine(sender, "/gem reload", "Reload plugin configuration.");
         sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY));
         sender.sendMessage(Component.text("COMBAT RHYTHM", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
-        sender.sendMessage(Component.text("35s mobility  •  103s major  •  273s ultimate", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("30s mobility  •  90s major  •  240s ultimate", NamedTextColor.GRAY));
         sender.sendMessage(Component.text("+3 Pristine reduces cooldowns; -3 Broken disables abilities.", NamedTextColor.GRAY));
         sender.sendMessage(Component.text("Gems must be in the OFFHAND to cast. Survival storage is blocked; Creative storage is allowed.", NamedTextColor.DARK_GRAY));
     }
@@ -563,7 +563,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         inv.setItem(36, named(Material.ENCHANTED_BOOK, Component.text("CASTING", NamedTextColor.AQUA, TextDecoration.BOLD),
             List.of(Component.text("Keep this gem in your offhand.", NamedTextColor.GRAY), Component.text("/ability 1  •  /ability 2  •  /ultimate", NamedTextColor.DARK_GRAY))));
         inv.setItem(44, named(Material.CLOCK, Component.text("COOLDOWN RHYTHM", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD),
-            List.of(Component.text("35s dash  •  103s major  •  273s ultimate", NamedTextColor.GRAY), Component.text("+3 Pristine reduces cooldown by up to 12%.", NamedTextColor.DARK_GRAY))));
+            List.of(Component.text("30s dash  •  90s major  •  240s ultimate", NamedTextColor.GRAY), Component.text("+3 Pristine reduces cooldown by up to 12%.", NamedTextColor.DARK_GRAY))));
         p.openInventory(inv);
     }
 
@@ -1150,7 +1150,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             case "tide" -> {
                 if (p.isInWater() || p.isSwimming()) {
                     effect(p, PotionEffectType.DOLPHINS_GRACE, 45, 0);
-                    if (p.getAir() < p.getMaximumAir()) p.setRemainingAir(Math.min(p.getMaximumAir(), p.getRemainingAir() + 8));
+                    if (p.getRemainingAir() < p.getMaximumAir()) p.setRemainingAir(Math.min(p.getMaximumAir(), p.getRemainingAir() + 8));
                     if (p.getHealth() < p.getMaxHealth() && passiveReady(p, "tide-deep-current", 18000L)) heal(p, 1.0);
                 }
             }
@@ -3286,73 +3286,117 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
-        UUID id = victim.getUniqueId(); long now = System.currentTimeMillis();
-        if (phaseUntil.getOrDefault(id, 0L) > now && event.getCause() != EntityDamageEvent.DamageCause.VOID && event.getCause() != EntityDamageEvent.DamageCause.SUFFOCATION) {
-            event.setCancelled(true); return;
+        UUID id = victim.getUniqueId();
+        long now = System.currentTimeMillis();
+        if (phaseUntil.getOrDefault(id, 0L) > now
+            && event.getCause() != EntityDamageEvent.DamageCause.VOID
+            && event.getCause() != EntityDamageEvent.DamageCause.SUFFOCATION) {
+            event.setCancelled(true);
+            return;
         }
         GemState state = activeGem(victim);
         if (state != null && state.pristine() > -3) {
-            if (state.id().equals("gale") && event.getCause() == EntityDamageEvent.DamageCause.FALL) event.setDamage(event.getDamage() * 0.45);
-            if (state.id().equals("terra") && event.getCause() == EntityDamageEvent.DamageCause.FALL) event.setDamage(event.getDamage() * 0.8);
-            if (state.id().equals("alloy") && event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK) event.setDamage(event.getDamage() * 0.85);
-            if (state.id().equals("glacier") && event.getCause() == EntityDamageEvent.DamageCause.FREEZE) event.setDamage(event.getDamage() * 0.4);
-            if (state.id().equals("crimson") && victim.getHealth() <= victim.getMaxHealth() * 0.4 && now >= bloodPriceReady.getOrDefault(id, 0L)) {
-                effect(victim, PotionEffectType.REGENERATION, 50, 0); bloodPriceReady.put(id, now + 25000);
-            }
-            if (state.id().equals("alloy") && guardUntil.getOrDefault(id, 0L) > now && event instanceof EntityDamageByEntityEvent by) {
+            if (state.id().equals("gale") && event.getCause() == EntityDamageEvent.DamageCause.FALL)
+                event.setDamage(event.getDamage() * 0.45);
+            if (state.id().equals("vapor") && event.getCause() == EntityDamageEvent.DamageCause.FALL) {
                 event.setDamage(event.getDamage() * 0.55);
-                Entity attacker = by.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter ? shooter : by.getDamager();
-                if (attacker instanceof LivingEntity living) Bukkit.getScheduler().runTask(this, () -> { if (living.isValid()) living.damage(2.5, victim); });
+                Bukkit.getScheduler().runTask(this, () -> {
+                    if (victim.isOnline() && victim.isOnGround()) {
+                        Vector v = victim.getVelocity();
+                        victim.setVelocity(new Vector(v.getX() * 1.12, Math.max(0.12, v.getY()), v.getZ() * 1.12));
+                    }
+                });
+            }
+            if (state.id().equals("glacier") && event.getCause() == EntityDamageEvent.DamageCause.FREEZE)
+                event.setDamage(event.getDamage() * 0.4);
+            if (state.id().equals("crimson") && victim.getHealth() <= victim.getMaxHealth() * 0.4
+                && now >= bloodPriceReady.getOrDefault(id, 0L)) {
+                heal(victim, 1.0);
+                bloodPriceReady.put(id, now + 25000L);
+            }
+            if (state.id().equals("alloy") && event instanceof EntityDamageByEntityEvent
+                && passiveReady(victim, "alloy-reactive-plating", 18000L)) {
+                event.setDamage(event.getDamage() * 0.78);
+                victim.getWorld().playSound(victim.getLocation(), "minecraft:block.anvil.land",
+                    SoundCategory.PLAYERS, 0.55f, 1.5f);
+                particle(victim.getLocation().add(0, 1, 0), "CRIT", 9, 0.18, 0.3, 0.18, 0.01, 0xC7D1D8, 0.9f);
+            }
+            if (state.id().equals("alloy") && guardUntil.getOrDefault(id, 0L) > now
+                && event instanceof EntityDamageByEntityEvent by) {
+                event.setDamage(event.getDamage() * 0.55);
+                Entity attacker = by.getDamager() instanceof Projectile projectile
+                    && projectile.getShooter() instanceof Entity shooter ? shooter : by.getDamager();
+                if (attacker instanceof LivingEntity living) {
+                    Bukkit.getScheduler().runTask(this, () -> {
+                        if (living.isValid() && canAffect(victim, living)) living.damage(2.5, victim);
+                    });
+                }
                 particle(victim.getLocation().add(0, 1, 0), "CRIT", 10, 0.25, 0.3, 0.25, 0.01, 0xC7D1D8, 1f);
             }
-            if (state.id().equals("magma") && guardUntil.getOrDefault(id, 0L) > now && event instanceof EntityDamageByEntityEvent by) {
-                Entity attacker = by.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter ? shooter : by.getDamager();
-                if (attacker instanceof LivingEntity living) { living.setFireTicks(65); particle(living.getLocation().add(0, 1, 0), "FLAME", 8, 0.2, 0.3, 0.2, 0.01, 0xFF5A12, 1f); }
+            if (state.id().equals("magma") && guardUntil.getOrDefault(id, 0L) > now
+                && event instanceof EntityDamageByEntityEvent by) {
+                Entity attacker = by.getDamager() instanceof Projectile projectile
+                    && projectile.getShooter() instanceof Entity shooter ? shooter : by.getDamager();
+                if (attacker instanceof LivingEntity living && canAffect(victim, living)) {
+                    living.setFireTicks(65);
+                    particle(living.getLocation().add(0, 1, 0), "FLAME", 8, 0.2, 0.3, 0.2, 0.01, 0xFF5A12, 1f);
+                }
             }
-            if (state.id().equals("vapor") && event.getCause() == EntityDamageEvent.DamageCause.FALL) event.setDamage(event.getDamage() * 0.55);
             if (state.id().equals("mire") && event instanceof EntityDamageByEntityEvent by) {
-                Entity attacker = by.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter ? shooter : by.getDamager();
+                Entity attacker = by.getDamager() instanceof Projectile projectile
+                    && projectile.getShooter() instanceof Entity shooter ? shooter : by.getDamager();
                 if (attacker instanceof LivingEntity living && passiveReady(victim, "mire-silt", 9000L)) {
                     living.setVelocity(living.getVelocity().multiply(0.72));
                     particle(living.getLocation().add(0, 0.8, 0), "FALLING_DUST", 6, 0.18, 0.2, 0.18, 0.01, 0x60452E, 1f);
                 }
             }
-            if (state.id().equals("haze") && victim.isSneaking() && passiveReady(victim, "haze-slip", 15000L)) {
-                conceal(victim, 38);
-                particle(victim.getLocation(), "CAMPFIRE_COSY_SMOKE", 14, 0.25, 0.4, 0.25, 0.01, 0xA6A6B8, 1f);
-            }
-            if (state.id().equals("orbit") && event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK) event.setDamage(event.getDamage() * 0.92);
-            if (state.id().equals("terra") && event instanceof EntityDamageByEntityEvent && victim.isOnGround()) {
+            if ((state.id().equals("terra") || state.id().equals("orbit"))
+                && event instanceof EntityDamageByEntityEvent && victim.isOnGround()) {
+                double resistance = state.id().equals("terra") ? 0.42 : 0.60;
                 Bukkit.getScheduler().runTask(this, () -> {
                     if (victim.isOnline() && victim.isOnGround()) {
                         Vector velocity = victim.getVelocity();
-                        victim.setVelocity(new Vector(velocity.getX() * 0.62, velocity.getY(), velocity.getZ() * 0.62));
+                        victim.setVelocity(new Vector(velocity.getX() * resistance, velocity.getY(), velocity.getZ() * resistance));
                     }
                 });
             }
-            if (state.id().equals("wraith") && event.getFinalDamage() >= 3.0 && now >= afterimageReady.getOrDefault(id, 0L)) {
-                afterimageReady.put(id, now + 18000);
-                particle(victim.getLocation().add(0, 1, 0), "SOUL_FIRE_FLAME", 18, 0.35, 0.5, 0.35, 0.01, 0x48D9D0, 1f);
-                effect(victim, PotionEffectType.SPEED, 45, 0);
+            if (state.id().equals("haze") && victim.isSneaking()
+                && passiveReady(victim, "haze-under-fire", 15000L)) {
+                conceal(victim, 34);
+                particle(victim.getLocation(), "CAMPFIRE_COSY_SMOKE", 12, 0.22, 0.35, 0.22, 0.01, 0xA6A6B8, 1f);
             }
-            if (state.id().equals("prism") && event instanceof EntityDamageByEntityEvent by && by.getDamager() instanceof Projectile projectile && now >= prismDeflectReady.getOrDefault(id, 0L)) {
-                prismDeflectReady.put(id, now + 22000);
+            if (state.id().equals("wraith") && event.getFinalDamage() >= 4.0
+                && now >= afterimageReady.getOrDefault(id, 0L)) {
+                afterimageReady.put(id, now + 24000L);
+                conceal(victim, 34);
+                particle(victim.getLocation().add(0, 1, 0), "SOUL_FIRE_FLAME", 16, 0.3, 0.45, 0.3, 0.01, 0x48D9D0, 1f);
+                victim.getWorld().playSound(victim.getLocation(), "minecraft:entity.allay.ambient_with_item",
+                    SoundCategory.PLAYERS, 0.7f, 0.7f);
+            }
+            if (state.id().equals("prism") && event instanceof EntityDamageByEntityEvent by
+                && by.getDamager() instanceof Projectile projectile
+                && now >= prismDeflectReady.getOrDefault(id, 0L)) {
+                prismDeflectReady.put(id, now + 22000L);
                 event.setCancelled(true);
-                projectile.setVelocity(projectile.getVelocity().multiply(-0.75));
+                projectile.setVelocity(projectile.getVelocity().multiply(-1.15));
                 particle(victim.getLocation().add(0, 1, 0), "END_ROD", 14, 0.25, 0.35, 0.25, 0.01, 0xD77BFF, 1f);
+                victim.getWorld().playSound(victim.getLocation(), "minecraft:block.amethyst_block.chime",
+                    SoundCategory.PLAYERS, 0.8f, 1.7f);
             }
         }
         UUID tether = soulTethers.get(id);
         if (tether != null && soulTetherUntil.getOrDefault(id, 0L) > now && event.getFinalDamage() > 0) {
             Entity linked = Bukkit.getEntity(tether);
-            if (linked instanceof LivingEntity le && le.isValid()) {
+            if (linked instanceof LivingEntity le && le.isValid() && canAffect(victim, le)) {
                 double transferred = event.getFinalDamage() * 0.35;
-                Bukkit.getScheduler().runTask(this, () -> { if (le.isValid()) le.damage(transferred, victim); });
+                Bukkit.getScheduler().runTask(this, () -> {
+                    if (le.isValid() && canAffect(victim, le)) le.damage(transferred, victim);
+                });
             }
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSneak(PlayerToggleSneakEvent event) {
         if (!event.isSneaking()) return;
         GemState state = activeGem(event.getPlayer());
@@ -3370,8 +3414,13 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (event.getCause() != PlayerTeleportEvent.TeleportCause.ENDER_PEARL) return;
         GemState state = activeGem(event.getPlayer());
         if (state == null || !state.id().equals("rift") || state.pristine() == -3) return;
-        effect(event.getPlayer(), PotionEffectType.SPEED, 35, 0);
-        if (event.getTo() != null) particle(event.getTo(), "PORTAL", 12, 0.25, 0.35, 0.25, 0.01, 0x9C42E8, 1f);
+        Player player = event.getPlayer();
+        phaseUntil.put(player.getUniqueId(), System.currentTimeMillis() + 850L);
+        player.setFallDistance(0);
+        if (event.getTo() != null) {
+            particle(event.getTo(), "PORTAL", 18, 0.3, 0.45, 0.3, 0.01, 0x9C42E8, 1f);
+            player.getWorld().playSound(event.getTo(), "minecraft:block.portal.travel", SoundCategory.PLAYERS, 0.7f, 1.3f);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -3380,44 +3429,52 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (event.getDamager() instanceof Player player) attacker = player;
         else if (event.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player player) attacker = player;
         if (attacker == null || !(event.getEntity() instanceof LivingEntity target)) return;
-        final Player source = attacker;
-        UUID id = source.getUniqueId(); GemState state = activeGem(source);
-        if (state == null || state.pristine() == -3) return;
+        Player source = attacker;
+        UUID id = source.getUniqueId();
+        GemState state = activeGem(source);
+        if (state == null || state.pristine() == -3 || !canAffect(source, target)) return;
+
         if (empoweredHits.remove(id) && state.id().equals("crimson")) {
-            event.setDamage(event.getDamage() + 4.0); potion(target, PotionEffectType.WITHER, 75, 0);
-            particle(target.getLocation().add(0, 1, 0), "DAMAGE_INDICATOR", 8, 0.2, 0.3, 0.2, 0.01, 0xB51235, 1f);
+            event.setDamage(event.getDamage() + 4.0);
+            particle(target.getLocation().add(0, 1, 0), "DAMAGE_INDICATOR", 10, 0.2, 0.3, 0.2, 0.01, 0xB51235, 1f);
+            source.getWorld().playSound(target.getLocation(), "minecraft:entity.player.attack.strong", SoundCategory.PLAYERS, 0.9f, 0.65f);
         }
-        if (state.id().equals("chrono") && passiveReady(source, "chrono-theft", 10000L)) {
+        if (state.id().equals("chrono") && passiveReady(source, "chrono-tempo-theft", 12000L)) {
             long now = System.currentTimeMillis();
-            cooldownUntil.replaceAll((key, until) -> key.startsWith(id + ":") ? Math.max(now, until - 4000L) : until);
-            source.sendActionBar(Component.text("◷ TIME STOLEN  /  4 seconds recovered", NamedTextColor.GOLD, TextDecoration.BOLD));
+            cooldownUntil.replaceAll((key, until) -> key.startsWith(id + ":") ? Math.max(now, until - 3500L) : until);
+            source.sendActionBar(Component.text("◷ TEMPO STOLEN  /  3.5s RECOVERED", NamedTextColor.GOLD, TextDecoration.BOLD));
             particle(source.getLocation().add(0, 1, 0), "END_ROD", 8, 0.22, 0.35, 0.22, 0.01, 0xE7C65B, 1f);
         }
-        if (state.id().equals("toxin") && passiveReady(source, "toxin-venom", 8500L)) {
-            potion(target, PotionEffectType.POISON, 45, 0);
-            particle(target.getLocation().add(0, 0.9, 0), "ENTITY_EFFECT", 8, 0.15, 0.2, 0.15, 0.01, 0xA3F02B, 1f);
-        }
-        if (state.id().equals("decay") && passiveReady(source, "decay-mark", 10000L)) {
-            potion(target, PotionEffectType.WITHER, 50, 0);
-            particle(target.getLocation().add(0, 0.8, 0), "ASH", 10, 0.2, 0.25, 0.2, 0.01, 0x59405D, 1f);
-        }
-        if (state.id().equals("volt") && source.getWorld().hasStorm() && passiveReady(source, "volt-charge", 12000L)) {
+        if (state.id().equals("toxin") && passiveReady(source, "toxin-venomous-edge", 12000L)) {
             event.setDamage(event.getDamage() + 1.0);
-            source.getWorld().strikeLightningEffect(target.getLocation());
+            potion(target, PotionEffectType.POISON, 40, 0);
+            particle(target.getLocation().add(0, 0.9, 0), "ENTITY_EFFECT", 7, 0.12, 0.18, 0.12, 0.01, 0xA3F02B, 0.9f);
         }
-        if (state.id().equals("eclipse") && passiveReady(source, "eclipse-strike", 10000L)) {
+        if (state.id().equals("decay") && passiveReady(source, "decay-rotproof-mark", 12000L)) {
+            potion(target, PotionEffectType.WITHER, 45, 0);
+            particle(target.getLocation().add(0, 0.8, 0), "ASH", 8, 0.16, 0.2, 0.16, 0.01, 0x59405D, 0.9f);
+        }
+        if (state.id().equals("volt") && voltCharge.getOrDefault(id, 0) >= 5) {
+            voltCharge.remove(id);
+            event.setDamage(event.getDamage() + 3.0);
+            source.getWorld().strikeLightningEffect(target.getLocation());
+            source.getWorld().playSound(target.getLocation(), "minecraft:entity.lightning_bolt.impact", SoundCategory.PLAYERS, 0.9f, 1.45f);
+            particle(target.getLocation().add(0, 1, 0), "ELECTRIC_SPARK", 18, 0.2, 0.35, 0.2, 0.08, 0xFFF05A, 1f);
+        }
+        if (state.id().equals("eclipse") && passiveReady(source, "eclipse-night-sovereign", 12000L)) {
             long time = source.getWorld().getTime();
             if ((time >= 13000 && time <= 23000) || source.getLocation().getBlock().getLightLevel() <= 4) {
-                event.setDamage(event.getDamage() + 1.5);
-                particle(target.getLocation().add(0, 1, 0), "SQUID_INK", 12, 0.2, 0.35, 0.2, 0.01, 0x17121F, 1f);
+                event.setDamage(event.getDamage() + 2.0);
+                particle(target.getLocation().add(0, 1, 0), "SQUID_INK", 10, 0.16, 0.28, 0.16, 0.01, 0x17121F, 0.9f);
             }
         }
         if (state.id().equals("crimson") && bloodFrenzyUntil.getOrDefault(id, 0L) > System.currentTimeMillis()) {
-            event.setDamage(event.getDamage() + 1.5); Bukkit.getScheduler().runTask(this, () -> { if (source.isOnline()) heal(source, 1.0); });
+            event.setDamage(event.getDamage() + 1.5);
+            Bukkit.getScheduler().runTask(this, () -> { if (source.isOnline()) heal(source, 1.0); });
         }
     }
 
-    @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         String root = command.getName().toLowerCase(Locale.ROOT);
         if (root.equals("trust") || root.equals("untrust")) return args.length == 1 ? Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[0].toLowerCase(Locale.ROOT))).toList() : List.of();
         if (root.equals("toggle")) return args.length == 1 ? List.of("ability") : List.of();
