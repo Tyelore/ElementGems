@@ -3065,7 +3065,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
 
     private boolean hitAllowed(LivingEntity target, Player caster) { return canAffect(caster, target); }
 
-    private void displayProjectileAt(Player owner, Location destination, Material material, int steps, double speed, double damage) {
+    private void displayProjectileAt(Player owner, Location destination, Material material, int steps,
+                                      double speed, double damage, Set<UUID> alreadyHit) {
         if (destination == null || destination.getWorld() != owner.getWorld()) return;
         Location start = owner.getEyeLocation().clone();
         Vector delta = destination.toVector().subtract(start.toVector());
@@ -3083,20 +3084,23 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                 }
                 Location next = shard.getLocation().clone().add(direction.clone().multiply(speed));
                 if (!next.getBlock().isPassable() && next.distanceSquared(destination) > 2.25) {
-                    owner.getWorld().spawnParticle(Particle.BLOCK, next, 8, 0.12, 0.12, 0.12, Bukkit.createBlockData(material));
+                    owner.getWorld().spawnParticle(Particle.BLOCK, next, 8, 0.12, 0.12, 0.12,
+                        Bukkit.createBlockData(material));
                     removeDisplay(shard);
                     cancel();
                     return;
                 }
                 shard.teleport(next);
-                owner.getWorld().spawnParticle(Particle.BLOCK, next, 2, 0.025, 0.025, 0.025, Bukkit.createBlockData(material));
-                for (LivingEntity victim : nearby(next, 0.95, owner)) {
-                    if (victim.getLocation().distanceSquared(next) > 2.25) continue;
-                    hit(owner, victim, damage);
-                    push(owner, victim, 0.7, 0.18);
-                    owner.getWorld().spawnParticle(Particle.BLOCK,
-                        victim.getLocation().add(0, 0.9, 0), 12, 0.18, 0.22, 0.18,
-                        Bukkit.createBlockData(material));
+                owner.getWorld().spawnParticle(Particle.BLOCK, next, 2, 0.025, 0.025, 0.025,
+                    Bukkit.createBlockData(material));
+                for (LivingEntity victim : nearby(next, 1.0, owner)) {
+                    if (victim.getLocation().distanceSquared(next) > 2.4) continue;
+                    if (!alreadyHit.add(victim.getUniqueId())) {
+                        removeDisplay(shard);
+                        cancel();
+                        return;
+                    }
+                    strikeImpact(owner, victim, damage, material, 0.7, 0.18);
                     owner.getWorld().playSound(victim.getLocation(), "minecraft:block.amethyst_block.hit",
                         SoundCategory.PLAYERS, 0.85f, 1.25f);
                     removeDisplay(shard);
@@ -3104,7 +3108,6 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                     return;
                 }
                 if (next.distanceSquared(destination) < 0.5) {
-                    // If the marked player moved out of the shard path, the shot harmlessly expires.
                     removeDisplay(shard);
                     cancel();
                 }
@@ -3112,7 +3115,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         }.runTaskTimer(this, 0L, 1L);
     }
 
-    private void performAbility(Player p, String id, int slot, LivingEntity target) {
+        private void performAbility(Player p, String id, int slot, LivingEntity target) {
         performAbilityV4(p, id, slot, target);
     }
 
