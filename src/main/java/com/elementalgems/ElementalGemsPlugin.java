@@ -458,35 +458,44 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     }
 
     private void sendCommandGuide(CommandSender sender) {
-        sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY));
-        sender.sendMessage(Component.text("✦  ELEMENTGEMS  /  COMMAND INDEX", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
-        sender.sendMessage(Component.text("PLAYER ACCESS  •  AVAILABLE TO EVERYONE", NamedTextColor.AQUA, TextDecoration.BOLD));
-        commandLine(sender, "✦", "/gems menu", "Open the elemental archive.", NamedTextColor.AQUA);
-        commandLine(sender, "◇", "/gems list", "List all 24 relics.", NamedTextColor.AQUA);
-        commandLine(sender, "▣", "/gems info <gem>", "Read powers, passive and details.", NamedTextColor.AQUA);
-        commandLine(sender, "⌁", "/gems status", "Inspect your offhand relic, tier and condition.", NamedTextColor.AQUA);
-        commandLine(sender, "⚒", "/gems recipes", "View crafting recipes available to you.", NamedTextColor.AQUA);
+        sender.sendMessage(Component.text("╔══════════════════════════════════════════╗", NamedTextColor.DARK_PURPLE));
+        sender.sendMessage(Component.text("  ✦  ELEMENTGEMS  /  FIELD MANUAL", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
+        sender.sendMessage(Component.text("  24 RELICS   •   24 PASSIVES   •   72 POWERS", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("╚══════════════════════════════════════════╝", NamedTextColor.DARK_PURPLE));
+
+        sender.sendMessage(Component.text("01  /  EQUIP & CAST", NamedTextColor.AQUA, TextDecoration.BOLD));
         commandLine(sender, "Ⅰ", "/ability 1", "Cast your first ability.", NamedTextColor.GREEN);
         commandLine(sender, "Ⅱ", "/ability 2", "Cast your unlocked second ability.", NamedTextColor.GREEN);
-        commandLine(sender, "✹", "/ultimate", "Cast your Tier III ultimate.", NamedTextColor.LIGHT_PURPLE);
-        commandLine(sender, "♧", "/trust <player>", "Make your abilities harmless to this player.", NamedTextColor.GREEN);
-        commandLine(sender, "♧", "/trustlist", "Display your trusted players.", NamedTextColor.GREEN);
-        commandLine(sender, "♧", "/untrust <player>", "Remove someone from your trust list.", NamedTextColor.GREEN);
-        commandLine(sender, "◉", "/toggle ability", "Show or hide ability announcements in chat.", NamedTextColor.GREEN);
-        sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY));
-        sender.sendMessage(Component.text("OPERATOR ACCESS  •  PERMISSION REQUIRED", NamedTextColor.GOLD, TextDecoration.BOLD));
-        adminCommandLine(sender, "/gem give <gem> [player]", "Create a Tier I relic.");
-        adminCommandLine(sender, "/gem allowance <player> <number>", "Set a player's relic carry limit.");
-        adminCommandLine(sender, "/gem nocooldown <player> <on|off>", "Toggle ability cooldown bypass.");
+        commandLine(sender, "✹", "/ultimate", "Cast your unlocked Tier III ultimate.", NamedTextColor.LIGHT_PURPLE);
+
+        sender.sendMessage(Component.text("02  /  CODEX & STATUS", NamedTextColor.AQUA, TextDecoration.BOLD));
+        commandLine(sender, "✦", "/gems", "Open this command field manual.", NamedTextColor.AQUA);
+        commandLine(sender, "▣", "/gems menu", "Open the 24-relic archive.", NamedTextColor.AQUA);
+        commandLine(sender, "◇", "/gems list", "List all elemental relics.", NamedTextColor.AQUA);
+        commandLine(sender, "⌕", "/gems info <gem>", "Read powers, passive and combat role.", NamedTextColor.AQUA);
+        commandLine(sender, "◉", "/gems status", "Inspect offhand gem, tier and Pristine.", NamedTextColor.AQUA);
+        commandLine(sender, "⚒", "/gems recipes", "View recipes available to your rank.", NamedTextColor.AQUA);
+
+        sender.sendMessage(Component.text("03  /  ALLY PROTECTION", NamedTextColor.GREEN, TextDecoration.BOLD));
+        commandLine(sender, "♧", "/trust <player>", "Your abilities cannot affect this player.", NamedTextColor.GREEN);
+        commandLine(sender, "♧", "/trustlist", "Show everyone on your trust list.", NamedTextColor.GREEN);
+        commandLine(sender, "♧", "/untrust <player>", "Remove a player from your trust list.", NamedTextColor.GREEN);
+        commandLine(sender, "◌", "/toggle ability", "Hide or restore cast announcements in chat.", NamedTextColor.GREEN);
+
+        sender.sendMessage(Component.text("04  /  OPERATOR TOOLS", NamedTextColor.GOLD, TextDecoration.BOLD));
+        adminCommandLine(sender, "/gem give <gem> [player]", "Create a Tier I elemental relic.");
+        adminCommandLine(sender, "/gem allowance <player> <number>", "Set a player's maximum gem count.");
+        adminCommandLine(sender, "/gem nocooldown <player> <on|off>", "Toggle a player's cooldown bypass.");
         adminCommandLine(sender, "/gem reload", "Reload plugin configuration.");
-        sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY));
-        sender.sendMessage(Component.text("COMBAT RHYTHM", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
-        sender.sendMessage(Component.text("30s mobility  •  90s major  •  240s ultimate", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("+3 Pristine reduces cooldowns; -3 Broken disables abilities.", NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("Gems must be in the OFFHAND to cast. Survival storage is blocked; Creative storage is allowed.", NamedTextColor.DARK_GRAY));
+
+        sender.sendMessage(Component.text("05  /  COMBAT RULES", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
+        sender.sendMessage(Component.text("30s  MOBILITY     /     90s  MAJOR     /     240s  ULTIMATE", NamedTextColor.WHITE, TextDecoration.BOLD));
+        sender.sendMessage(Component.text("+Pristine lowers cooldowns.  −3 BROKEN disables abilities.", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("Gem must stay in your OFFHAND. Survival container storage is blocked; Creative storage is allowed.", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("Use /gems info <gem> to inspect a power before choosing it.", NamedTextColor.DARK_GRAY));
     }
 
-    private void commandLine(CommandSender sender, String icon, String syntax, String description, NamedTextColor color) {
+        private void commandLine(CommandSender sender, String icon, String syntax, String description, NamedTextColor color) {
         sender.sendMessage(Component.text(icon + "  " + syntax, color)
             .append(Component.text("  — " + description, NamedTextColor.GRAY)));
     }
@@ -520,30 +529,52 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
 
     private void openGemMenu(Player p) {
         MenuHolder holder = new MenuHolder("catalog", null);
-        Inventory inv = Bukkit.createInventory(holder, 54, Component.text("✦  RELIC ARCHIVE  /  24 ELEMENTS  ✦", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
+        Inventory inv = Bukkit.createInventory(holder, 54,
+            Component.text("✦  ELEMENTAL ARCHIVE  /  SELECT A RELIC", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
         holder.bind(inv);
         fillFrame(inv, Material.BLACK_STAINED_GLASS_PANE);
-        int[] slots = {10,11,12,14,15,16,19,20,21,23,24,25,28,29,30,32,33,34,37,38,39,41,42,43};
+
+        // A simple six-column catalogue grid: four clean rows, no scattered or ambiguous slots.
+        int[] slots = {
+            10, 11, 12, 13, 14, 15,
+            19, 20, 21, 22, 23, 24,
+            28, 29, 30, 31, 32, 33,
+            37, 38, 39, 40, 41, 42
+        };
         for (int i = 0; i < GEMS.size(); i++) {
-            Gem g = GEMS.get(i);
-            ItemStack icon = makeGem(g, 1, 0, "codex-" + g.id());
+            Gem gem = GEMS.get(i);
+            ItemStack icon = makeGem(gem, 1, 0, "codex-" + gem.id());
             ItemMeta meta = icon.getItemMeta();
             List<Component> lore = new ArrayList<>(meta.lore() == null ? List.of() : meta.lore());
             lore.add(Component.empty());
-            lore.add(Component.text("CLICK TO OPEN ELEMENT PROFILE", TextColor.color(g.rgb()), TextDecoration.BOLD));
+            lore.add(Component.text("PASSIVE  /  " + gem.passiveName(), TextColor.color(gem.rgb()), TextDecoration.BOLD));
+            lore.add(Component.text(gem.passiveDescription(), NamedTextColor.GRAY));
+            lore.add(Component.empty());
+            lore.add(Component.text("CLICK TO OPEN RELIC DOSSIER", NamedTextColor.WHITE, TextDecoration.BOLD));
             meta.lore(lore);
             icon.setItemMeta(meta);
             inv.setItem(slots[i], icon);
         }
-        inv.setItem(4, named(Material.NETHER_STAR, Component.text("THE ELEMENTAL CODEX", NamedTextColor.AQUA, TextDecoration.BOLD),
-            List.of(Component.text("24 elements • 24 passives • 72 abilities", NamedTextColor.GRAY),
-                    Component.text("Your active power comes from the gem in your offhand.", NamedTextColor.DARK_GRAY))));
-        inv.setItem(49, named(Material.BOOK, Component.text("COMMAND INDEX  /  OPEN /gems", NamedTextColor.YELLOW, TextDecoration.BOLD),
-            List.of(Component.text("Use /gems for the command guide.", NamedTextColor.GRAY))));
+
+        inv.setItem(4, named(Material.NETHER_STAR,
+            Component.text("THE ELEMENTAL CODEX", NamedTextColor.AQUA, TextDecoration.BOLD),
+            List.of(
+                Component.text("24 distinct elements  /  24 passives  /  72 abilities", NamedTextColor.GRAY),
+                Component.text("Each relic has its own combat identity and ultimate.", NamedTextColor.DARK_GRAY),
+                Component.text("Your powers activate from the OFFHAND slot.", NamedTextColor.YELLOW, TextDecoration.BOLD)
+            )));
+        inv.setItem(49, named(Material.BOOK,
+            Component.text("FIELD MANUAL  /  COMMANDS", NamedTextColor.YELLOW, TextDecoration.BOLD),
+            List.of(Component.text("Use /gems to open the command guide.", NamedTextColor.GRAY),
+                    Component.text("Use /gems info <gem> for text-only details.", NamedTextColor.DARK_GRAY))));
+        inv.setItem(50, named(Material.CLOCK,
+            Component.text("COOLDOWN RHYTHM", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD),
+            List.of(Component.text("30s mobility  /  90s major  /  240s ultimate", NamedTextColor.GRAY),
+                    Component.text("Higher Pristine improves cooldown recovery.", NamedTextColor.DARK_GRAY))));
         p.openInventory(inv);
     }
 
-    private void openGemDetails(Player p, Gem g) {
+        private void openGemDetails(Player p, Gem g) {
         MenuHolder holder = new MenuHolder("detail", g.id());
         Inventory inv = Bukkit.createInventory(holder, 45, Component.text("✦  " + g.name().toUpperCase(Locale.ROOT) + "  /  RELIC DOSSIER", TextColor.color(g.rgb()), TextDecoration.BOLD));
         holder.bind(inv);
