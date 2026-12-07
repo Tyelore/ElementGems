@@ -1,7 +1,21 @@
-# ElementGems 2.1.0 configuration
-# A player starts with a maximum of one gem in their inventory.
-# Operators can change this with /gem allowance <player> <number>.
+# ElementGems 3.0.0 configuration
+# Gems can only be carried in normal player storage slots or offhand.
 default-gem-limit: 1
-
-# Per-player overrides are written here automatically.
 limits: {}
+
+# Temporary terrain edits restore original block states automatically.
+terrain-effects:
+  enabled: true
+  duration-seconds: 12
+  # WorldGuard and GriefPrevention are checked when detected. Known other claim plugins
+  # disable real block edits until a dedicated integration is provided.
+  fail-closed-on-unknown-protection-plugin: true
+
+# Desired final health-point damage after armor + Protection enchantment mitigation.
+combat:
+  min-normal-hit-health: 4.0
+  max-single-hit-health: 10.0
+  global-cooldown-milliseconds: 1200
+
+# Trust UUID lists are stored under this section automatically.
+trusted: {}
