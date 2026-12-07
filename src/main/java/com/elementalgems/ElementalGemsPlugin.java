@@ -285,12 +285,14 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     private final Set<UUID> abilityChatEnabled = new HashSet<>();
     private final Map<String, Long> passiveCooldowns = new HashMap<>();
     private final Map<UUID, Long> movementLockUntil = new HashMap<>();
+    private final Map<UUID, Integer> voltCharge = new HashMap<>();
 
     private NamespacedKey gemIdKey, tierKey, pristineKey, tokenKey, utilityKey;
     private long ticks;
 
     private static Ability a(String name, String description, String icon, int cooldown) {
-        return new Ability(name, description, icon, cooldown);
+        int balancedCooldown = cooldown >= 200 ? 240 : cooldown >= 60 ? 90 : 30;
+        return new Ability(name, description, icon, balancedCooldown);
     }
     private static Gem gem(String id, String name, int rgb, String symbol, String a1, String a2,
                            Ability one, Ability two, Ability ultimate, String passiveName,
@@ -332,6 +334,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         soulTethers.clear();
         soulTetherUntil.clear();
         bloodFrenzyUntil.clear();
+        voltCharge.clear();
         pendingGemReturns.clear();
         for (BukkitTask task : chargeTasks.values()) task.cancel();
         chargeTasks.clear();
@@ -791,20 +794,23 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (held.getAmount() <= 1) p.getInventory().setItemInMainHand(null); else held.setAmount(held.getAmount() - 1);
     }
     private void announceAwakening(Player p, Gem g) {
-        Component announcement = Component.text("✦  " + p.getName() + " HAS AWAKENED  ✦",
+        Component headline = Component.text("✦  " + p.getName() + " HAS AWAKENED  ✦",
             TextColor.color(g.rgb()), TextDecoration.BOLD);
-        Bukkit.broadcast(announcement);
+        Component subtitle = Component.text(g.symbol() + "  " + g.name().toUpperCase(Locale.ROOT) + " ULTIMATE UNLOCKED",
+            NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD);
+        Bukkit.broadcast(headline);
+        net.kyori.adventure.title.Title title = net.kyori.adventure.title.Title.title(headline, subtitle);
         for (Player online : Bukkit.getOnlinePlayers()) {
-            online.sendTitle("✦ " + p.getName() + " HAS AWAKENED ✦",
-                g.symbol() + "  " + g.name().toUpperCase(Locale.ROOT) + " ULTIMATE UNLOCKED",
-                10, 75, 25);
-            online.sendActionBar(Component.text("TIER III AWAKENED  /  " + g.name(),
-                NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
-            play(online, "minecraft:ui.toast.challenge_complete", 1.0f, 0.78f);
+            online.showTitle(title);
+            online.sendMessage(Component.text("✦ " + p.getName() + " has awakened ", NamedTextColor.LIGHT_PURPLE)
+                .append(Component.text(g.name(), TextColor.color(g.rgb()), TextDecoration.BOLD))
+                .append(Component.text(" and unlocked their ultimate!", NamedTextColor.LIGHT_PURPLE)));
+            online.playSound(online.getLocation(), "minecraft:ui.toast.challenge_complete",
+                SoundCategory.MASTER, 1.0f, 0.78f);
         }
     }
 
-    private void spawnTrader(Player p) {
+        private void spawnTrader(Player p) {
         Location at = p.getLocation().clone().add(p.getLocation().getDirection().normalize().multiply(2));
         Villager v = p.getWorld().spawn(at, Villager.class, villager -> { villager.setCustomName("§b✦ Elemental Trader"); villager.setCustomNameVisible(true); villager.setProfession(Villager.Profession.CLERIC); villager.setVillagerLevel(5); villager.setPersistent(true); });
         MerchantRecipe energy = new MerchantRecipe(makeUtility(Utility.ENERGY), 9999); energy.addIngredient(new ItemStack(Material.EMERALD, 8));
@@ -986,7 +992,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     @EventHandler public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         history.remove(id); phaseUntil.remove(id); guardUntil.remove(id); soulTethers.remove(id); soulTetherUntil.remove(id);
-        bloodFrenzyUntil.remove(id); bloodPriceReady.remove(id); afterimageReady.remove(id); prismDeflectReady.remove(id); empoweredHits.remove(id); noCooldown.remove(id);
+        bloodFrenzyUntil.remove(id); bloodPriceReady.remove(id); afterimageReady.remove(id); prismDeflectReady.remove(id); empoweredHits.remove(id); noCooldown.remove(id); voltCharge.remove(id);
         concealedUntil.remove(id); cancelCharge(id, false); abilityChatEnabled.remove(id); globalAbilityReady.remove(id); movementLockUntil.remove(id);
         passiveCooldowns.keySet().removeIf(key -> key.startsWith(id + ":"));
         cooldownUntil.keySet().removeIf(key -> key.startsWith(id + ":"));
@@ -1046,7 +1052,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             if (ticks % 20 == 0) updateNameStyle(p);
             if (p.isDead()) continue;
             GemState state = activeGem(p);
-            if (state == null) { p.sendActionBar(Component.empty()); continue; }
+            if (state == null) { p.sendActionBar(Component.empty()); voltCharge.remove(p.getUniqueId()); continue; }
+            if (!state.id().equals("volt")) voltCharge.remove(p.getUniqueId());
             Gem g = findGem(state.id()); if (g == null) continue;
             boolean concealed = concealedUntil.getOrDefault(p.getUniqueId(), 0L) > now;
             if (!concealed && ticks % 10 == 0) spawnAmbientAura(p, g, state);
@@ -1107,12 +1114,16 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             if (state.tier() >= 2) two = "READY";
             if (state.tier() >= 3) ult = "READY";
         }
-        Component hud = Component.text(g.symbol() + " " + g.name() + "   ", TextColor.color(g.rgb()), TextDecoration.BOLD)
-            .append(statusPart("Ⅰ " + g.one().name() + "  " + one, one))
-            .append(Component.text("   │   ", NamedTextColor.DARK_GRAY))
-            .append(statusPart("Ⅱ " + g.two().name() + "  " + two, two))
-            .append(Component.text("   │   ", NamedTextColor.DARK_GRAY))
-            .append(statusPart("✹ " + g.ultimate().name() + "  " + ult, ult));
+        Component hud = Component.text(g.symbol() + " " + g.name() + "  ", TextColor.color(g.rgb()), TextDecoration.BOLD)
+            .append(statusPart("Ⅰ " + one, one))
+            .append(Component.text("  /  ", NamedTextColor.DARK_GRAY))
+            .append(statusPart("Ⅱ " + two, two))
+            .append(Component.text("  /  ", NamedTextColor.DARK_GRAY))
+            .append(statusPart("✹ " + ult, ult));
+        if (g.id().equals("volt")) {
+            hud = hud.append(Component.text("  ϟ " + voltCharge.getOrDefault(p.getUniqueId(), 0) + "/5",
+                TextColor.color(g.rgb()), TextDecoration.BOLD));
+        }
         p.sendActionBar(hud);
     }
     private Component statusPart(String value, String status) {
@@ -1138,111 +1149,99 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         switch (g.id()) {
             case "tide" -> {
                 if (p.isInWater() || p.isSwimming()) {
-                    effect(p, PotionEffectType.DOLPHINS_GRACE, 50, 0);
-                    effect(p, PotionEffectType.WATER_BREATHING, 50, 0);
-                } else if (passiveReady(p, "tide-current", 12000L)) {
-                    if (p.getWorld().getBlockAt(feet).getType() == Material.BUBBLE_COLUMN) effect(p, PotionEffectType.CONDUIT_POWER, 60, 0);
+                    effect(p, PotionEffectType.DOLPHINS_GRACE, 45, 0);
+                    if (p.getAir() < p.getMaximumAir()) p.setRemainingAir(Math.min(p.getMaximumAir(), p.getRemainingAir() + 8));
+                    if (p.getHealth() < p.getMaxHealth() && passiveReady(p, "tide-deep-current", 18000L)) heal(p, 1.0);
                 }
             }
             case "gale" -> {
-                if (p.getVelocity().getY() < -0.45 && p.getFallDistance() > 3.0f
-                    && passiveReady(p, "gale-updraft", 9000L)) effect(p, PotionEffectType.SLOW_FALLING, 55, 0);
-            }
-            case "terra" -> {
-                // Knockback is handled at the damage event, not by a potion effect.
-            }
-            case "pyre" -> {
-                effect(p, PotionEffectType.FIRE_RESISTANCE, 50, 0);
-                if (p.getFireTicks() > 0) p.setFireTicks(Math.max(0, p.getFireTicks() - 12));
-            }
-            case "alloy" -> {
-                // Reactive plating is resolved on the first melee hit in the damage listener.
-            }
-            case "wraith" -> {
-                if (p.getLocation().getBlock().getLightLevel() <= 4 && p.isSneaking()
-                    && passiveReady(p, "wraith-shade", 18000L)) {
-                    effect(p, PotionEffectType.NIGHT_VISION, 60, 0);
+                if (!p.isOnGround() && p.getVelocity().getY() < -0.55 && p.getFallDistance() > 4.0f
+                    && passiveReady(p, "gale-slipstream", 12000L)) {
+                    Vector v = p.getVelocity();
+                    p.setVelocity(new Vector(v.getX() * 1.08, Math.max(-0.28, v.getY()), v.getZ() * 1.08));
+                    particle(feet, "CLOUD", 5, 0.2, 0.12, 0.2, 0.01, g.rgb(), 0.8f);
                 }
             }
+            case "terra" -> { /* Stonebound is handled by incoming knockback. */ }
+            case "pyre" -> {
+                if (p.getFireTicks() > 0) {
+                    p.setFireTicks(Math.max(0, p.getFireTicks() - 25));
+                    if (passiveReady(p, "pyre-cinderheart", 12000L))
+                        particle(feet, "FLAME", 5, 0.18, 0.2, 0.18, 0.01, g.rgb(), 0.9f);
+                }
+            }
+            case "alloy" -> { /* Reactive Plating triggers on a direct incoming hit. */ }
+            case "wraith" -> { /* Afterimage triggers after a heavy confirmed hit. */ }
             case "flora" -> {
                 boolean fertile = ground == Material.GRASS_BLOCK || ground == Material.MOSS_BLOCK
                     || ground == Material.ROOTED_DIRT || ground == Material.MUD
-                    || ground.name().endsWith("_LEAVES") || ground.name().contains("FLOWER");
-                if (fertile && p.getHealth() < p.getMaxHealth() && passiveReady(p, "flora-renewal", 8000L)) {
-                    heal(p, 2.0);
-                    particle(feet.clone().subtract(0, 0.3, 0), "HAPPY_VILLAGER", 4, 0.25, 0.08, 0.25, 0.01, g.rgb(), 1f);
+                    || ground.name().endsWith("_LEAVES") || ground.name().contains("FLOWER")
+                    || ground.name().contains("MUSHROOM");
+                boolean still = p.getVelocity().getX() * p.getVelocity().getX()
+                    + p.getVelocity().getZ() * p.getVelocity().getZ() < 0.006;
+                if (fertile && still && p.getHealth() < p.getMaxHealth()
+                    && passiveReady(p, "flora-rooted-harvest", 18000L)) {
+                    heal(p, 1.0);
+                    particle(feet.clone().subtract(0, 0.25, 0), "CHERRY_LEAVES", 5, 0.18, 0.08, 0.18, 0.01, g.rgb(), 0.8f);
                 }
             }
-            case "rift" -> {
-                // Phase protection is granted at ender-pearl arrival.
-            }
-            case "chrono" -> {
-                // Cooldown theft is applied on a confirmed melee hit.
-            }
-            case "prism" -> {
-                // Projectile parry is resolved by the damage listener.
-            }
+            case "rift" -> { /* Phase Recall triggers on ender-pearl arrival. */ }
+            case "chrono" -> { /* Tempo Theft triggers on a confirmed melee hit. */ }
+            case "prism" -> { /* Refraction is a timed projectile parry. */ }
             case "mire" -> {
-                if (ground == Material.MUD || ground == Material.SOUL_SAND || ground == Material.POWDER_SNOW) {
-                    effect(p, PotionEffectType.SPEED, 50, 0);
-                }
+                if (ground == Material.MUD || ground == Material.SOUL_SAND || ground == Material.POWDER_SNOW)
+                    p.removePotionEffect(PotionEffectType.SLOWNESS);
             }
             case "magma" -> {
-                if (p.getLocation().getBlock().getType() == Material.LAVA
-                    || p.getLocation().getBlock().getType() == Material.MAGMA_BLOCK) {
-                    effect(p, PotionEffectType.FIRE_RESISTANCE, 55, 0);
+                Material feetBlock = feet.getBlock().getType();
+                if (feetBlock == Material.LAVA || ground == Material.MAGMA_BLOCK) {
                     p.setFireTicks(0);
+                    if (feetBlock == Material.LAVA) effect(p, PotionEffectType.FIRE_RESISTANCE, 45, 0);
                 }
             }
             case "cinder" -> {
                 p.removePotionEffect(PotionEffectType.BLINDNESS);
                 p.removePotionEffect(PotionEffectType.DARKNESS);
             }
-            case "haze" -> {
-                // Still Mist concealment is triggered by crouching while stationary.
-            }
-            case "glacier" -> {
-                p.removePotionEffect(PotionEffectType.SLOWNESS);
-                if (p.getLocation().getBlock().getType() == Material.POWDER_SNOW) effect(p, PotionEffectType.SPEED, 50, 0);
-            }
-            case "crimson" -> {
-                // Blood Rebate triggers on a player elimination, not as a free regeneration loop.
-            }
-            case "vapor" -> {
-                // Soft Landing is applied after fall damage is calculated.
-            }
-            case "toxin" -> {
-                // Venomous Edge is attached to successful melee strikes.
-            }
+            case "haze" -> { /* Still Mist is triggered by crouching while stationary. */ }
+            case "glacier" -> p.removePotionEffect(PotionEffectType.SLOWNESS);
+            case "crimson" -> { /* Blood Rebate triggers on a confirmed elimination. */ }
+            case "vapor" -> { /* Soft Landing is applied to fall damage. */ }
+            case "toxin" -> { /* Venomous Edge triggers on a confirmed melee hit. */ }
             case "phantom" -> {
                 p.removePotionEffect(PotionEffectType.NAUSEA);
                 p.removePotionEffect(PotionEffectType.DARKNESS);
             }
             case "volt" -> {
-                if (p.getWorld().hasStorm() && p.isSprinting()) effect(p, PotionEffectType.SPEED, 50, 0);
-            }
-            case "orbit" -> {
-                // Mass Anchor is handled by damage knockback dampening.
-            }
-            case "eclipse" -> {
-                long time = p.getWorld().getTime();
-                if ((time >= 13000 && time <= 23000 || feet.getBlock().getLightLevel() <= 4)
-                    && passiveReady(p, "eclipse-precision", 10000L)) {
-                    effect(p, PotionEffectType.STRENGTH, 50, 0);
+                if (p.isSprinting() && passiveReady(p, "volt-live-wire", 1000L)) {
+                    int charge = Math.min(5, voltCharge.getOrDefault(p.getUniqueId(), 0) + 1);
+                    voltCharge.put(p.getUniqueId(), charge);
+                    if (charge == 5) {
+                        p.sendActionBar(Component.text("ϟ LIVE WIRE FULL  /  NEXT MELEE HIT DISCHARGES",
+                            TextColor.color(g.rgb()), TextDecoration.BOLD));
+                        p.getWorld().playSound(feet, "minecraft:block.beacon.ambient", SoundCategory.PLAYERS, 0.28f, 1.8f);
+                    }
+                } else if (!p.isSprinting()) {
+                    voltCharge.computeIfPresent(p.getUniqueId(), (id, value) -> value <= 1 ? null : value - 1);
                 }
             }
+            case "orbit" -> { /* Mass Anchor is handled by incoming knockback. */ }
+            case "eclipse" -> { /* Night Sovereign empowers a clean strike only in darkness. */ }
             case "echo" -> {
-                if (passiveReady(p, "echo-sonar", 8000L)) {
+                if (passiveReady(p, "echo-resonant-radar", 9000L)) {
                     Player nearest = Bukkit.getOnlinePlayers().stream()
                         .filter(other -> other != p && other.getWorld() == p.getWorld()
-                            && other.getGameMode() != GameMode.SPECTATOR
+                            && other.getGameMode() != GameMode.SPECTATOR && other.getGameMode() != GameMode.CREATIVE
                             && !isTrusted(p, other))
-                        .min(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(feet)))
-                        .orElse(null);
-                    if (nearest != null && nearest.getLocation().distanceSquared(feet) <= 18 * 18) {
+                        .min(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(feet))).orElse(null);
+                    if (nearest != null && nearest.getLocation().distanceSquared(feet) <= 20 * 20) {
                         double distance = Math.sqrt(nearest.getLocation().distanceSquared(feet));
-                        p.sendActionBar(Component.text("≋ SONAR CONTACT  /  " + nearest.getName() + "  •  " + Math.round(distance) + "m", TextColor.color(g.rgb()), TextDecoration.BOLD));
-                        p.playSound(p.getLocation(), "minecraft:block.note_block.bell", SoundCategory.PLAYERS, 0.35f, 0.65f);
+                        Vector delta = nearest.getLocation().toVector().subtract(feet.toVector());
+                        String direction = Math.abs(delta.getX()) > Math.abs(delta.getZ())
+                            ? (delta.getX() > 0 ? "EAST" : "WEST") : (delta.getZ() > 0 ? "SOUTH" : "NORTH");
+                        p.sendActionBar(Component.text("≋ CONTACT  /  " + direction + "  /  " + Math.round(distance) + "m",
+                            TextColor.color(g.rgb()), TextDecoration.BOLD));
+                        p.playSound(feet, "minecraft:block.note_block.bell", SoundCategory.PLAYERS, 0.38f, 0.7f);
                     }
                 }
             }
@@ -1251,7 +1250,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         }
     }
 
-    private void cast(Player p, int slot) {
+        private void cast(Player p, int slot) {
         ItemStack offhand = p.getInventory().getItemInOffHand();
         GemState state = stateOf(offhand);
         if (state == null) { p.sendActionBar(Component.text("Hold a Bliss Gem in your OFFHAND to use its powers.", NamedTextColor.RED)); return; }
@@ -1886,7 +1885,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             }
             case "chrono" -> {
                 if(slot==1){Deque<Snapshot> q=history.get(p.getUniqueId());Snapshot snap=q==null?null:q.stream().filter(x->System.currentTimeMillis()-x.at()>=3000&&System.currentTimeMillis()-x.at()<=6500).findFirst().orElse(null);if(snap!=null){Location old=p.getLocation().clone();safeTeleport(p,snap.location());heal(p,Math.max(0,Math.min(4,snap.health()-p.getHealth())));displayDome(old,Material.YELLOW_STAINED_GLASS,1.7,2,10,28);displayDome(p.getLocation(),Material.YELLOW_STAINED_GLASS,1.7,2,10,28);}effect(p,PotionEffectType.SPEED,55,1);play(p,"minecraft:block.note_block.chime",1f,1.3f);}
-                else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at an enemy to lock their time.",NamedTextColor.YELLOW));return;}temporaryCage(p,target,Material.YELLOW_STAINED_GLASS,60);potion(target,PotionEffectType.SLOWNESS,60,8);potion(target,PotionEffectType.JUMP_BOOST,60,128);potion(target,PotionEffectType.MINING_FATIGUE,60,3);play(p,"minecraft:block.amethyst_block.chime",1f,0.55f);}
+                else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at an enemy to lock their time.",NamedTextColor.YELLOW));return;}temporaryCage(p,target,Material.YELLOW_STAINED_GLASS,60);potion(target,PotionEffectType.SLOWNESS,60,8);potion(target,PotionEffectType.MINING_FATIGUE,60,3);play(p,"minecraft:block.amethyst_block.chime",1f,0.55f);}
                 else {Map<UUID,Location> positions=new HashMap<>();for(LivingEntity e:nearby(center,8,p)){positions.put(e.getUniqueId(),e.getLocation().clone());immobilize(e,90);}displayDome(center,Material.LIGHT_BLUE_STAINED_GLASS,8,5,20,95);new BukkitRunnable(){public void run(){for(var entry:positions.entrySet()){Entity e=Bukkit.getEntity(entry.getKey());if(e instanceof LivingEntity le&&le.isValid()&&canAffect(p,le)){Location back=entry.getValue();if(back.getBlock().isPassable()&&back.clone().add(0,1,0).getBlock().isPassable())le.teleport(back);hit(p,le,12);}}}}.runTaskLater(this,80L);play(p,"minecraft:block.conduit.deactivate",1.1f,0.6f);}
             }
             case "prism" -> {
