@@ -2361,7 +2361,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             case "crimson" -> {
                 if (slot == 1) {
                     if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to attach Sanguine Thread.", NamedTextColor.YELLOW)); return; }
-                    drainingTether(p, target, 4, 6, 2.0, Material.REDSTONE_BLOCK, 0xB51235,
+                    drainingTether(p, target, 4, 20, 2.0, Material.REDSTONE_BLOCK, 0xB51235,
                         "DAMAGE_INDICATOR", 0.5, null, 0);
                     play(p, "minecraft:entity.player.hurt", 1.0f, 0.6f);
                 } else if (slot == 2) {
@@ -2375,7 +2375,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                     temporaryFloor(p, p.getLocation(), 5, Material.RED_NETHER_BRICKS, 180);
                     rotatingGuardAt(p.getLocation(), Material.RED_STAINED_GLASS, 95, 4.2, 0.9);
                     for (LivingEntity e : nearby(p.getLocation(), 6.5, p))
-                        strikeImpact(p, e, 11.0, Material.REDSTONE_BLOCK, 0.55, 0.25);
+                        strikeImpact(p, e, 14.0, Material.REDSTONE_BLOCK, 0.55, 0.25);
                     heal(p, 3.0);
                     play(p, "minecraft:entity.wither.ambient", 1.1f, 0.65f);
                 }
@@ -2457,7 +2457,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                     Bukkit.getScheduler().runTaskLater(this, () -> {
                         if (target.isValid() && canAffect(p, target)) {
                             target.setVelocity(new Vector(0, -1.8, 0));
-                            strikeImpact(p, target, 13.0, Material.OBSIDIAN, 0.5, 0.0);
+                            strikeImpact(p, target, 8.0, Material.OBSIDIAN, 0.5, 0.0);
                         }
                     }, 25L);
                     play(p, "minecraft:block.beacon.power_select", 1.0f, 0.6f);
@@ -2509,7 +2509,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                     play(p, "minecraft:block.spore_blossom.big", 1.0f, 0.65f);
                 } else if (slot == 2) {
                     if (target == null) { p.sendActionBar(Component.text("Aim at an enemy to attach Parasite Harvest.", NamedTextColor.YELLOW)); return; }
-                    drainingTether(p, target, 4, 8, 2.0, Material.MYCELIUM, 0x59405D,
+                    drainingTether(p, target, 4, 20, 2.0, Material.MYCELIUM, 0x59405D,
                         "ASH", 0.45, PotionEffectType.WITHER, 70);
                     play(p, "minecraft:entity.wither.ambient", 1.0f, 1.0f);
                 } else {
