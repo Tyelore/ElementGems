@@ -2449,7 +2449,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     }
 
     private void rotatingGuard(Player owner, Material material, int duration, double radius, double height) {
-        rotatingGuardAt(owner, material, duration, radius, height);
+        rotatingGuardAt(owner.getLocation(), material, duration, radius, height);
     }
 
     private void rotatingGuardAt(Location center, Material material, int duration, double radius, double height) {
@@ -3071,44 +3071,6 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                 owner.getWorld().playSound(point, "minecraft:entity.lightning_bolt.impact", SoundCategory.PLAYERS, 0.7f, 1.3f + strike * 0.03f);
             }, i * 7L + 12L);
         }
-    }
-
-    private void nightmareCrown(Player owner, Location center, double radius, int duration, double damage) {
-        List<BlockDisplay> shards = new ArrayList<>();
-        Map<UUID, Location> marked = new HashMap<>();
-        for (int i = 0; i < 8; i++) {
-            double angle = i * Math.PI / 4;
-            BlockDisplay shard = displayBlock(center.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius),
-                Material.PURPLE_STAINED_GLASS);
-            if (shard != null) shards.add(shard);
-        }
-        for (LivingEntity e : nearby(center, radius, owner)) {
-            marked.put(e.getUniqueId(), e.getLocation().clone());
-            if (e instanceof Player player) lockMovement(player, duration);
-            else immobilize(e, duration);
-            temporaryCage(owner, e, Material.PURPLE_STAINED_GLASS, duration + 12);
-        }
-        new BukkitRunnable() {
-            int age = 0;
-            @Override public void run() {
-                if (!owner.isOnline() || age >= duration) {
-                    shards.forEach(ElementalGemsPlugin.this::removeDisplay);
-                    for (UUID id : marked.keySet()) {
-                        Entity entity = Bukkit.getEntity(id);
-                        if (entity instanceof LivingEntity victim && victim.isValid() && canAffect(owner, victim))
-                            strikeImpact(owner, victim, damage, Material.MAGENTA_STAINED_GLASS, 1.0, 0.4);
-                    }
-                    cancel();
-                    return;
-                }
-                for (int i = 0; i < shards.size(); i++) {
-                    double angle = age * 0.09 + i * Math.PI * 2 / shards.size();
-                    shards.get(i).teleport(center.clone().add(Math.cos(angle) * radius,
-                        0.3 + Math.sin(angle * 2) * 0.5, Math.sin(angle) * radius));
-                }
-                age += 2;
-            }
-        }.runTaskTimer(this, 0L, 2L);
     }
 
     private boolean hitAllowed(LivingEntity target, Player caster) { return canAffect(caster, target); }
