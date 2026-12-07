@@ -137,8 +137,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             "minecraft:block.stone.hit", "minecraft:block.deepslate.break", "minecraft:entity.generic.explode"),
         gem("pyre", "Pyre", 0xFF6A16, "♨", "FLAME", "LAVA",
             a("Emberwake", "Dash through the fight as a molten streak. The ground you cross becomes temporary netherrack and magma for 12 seconds; enemies caught in the wake are scorched.", "➤", 35),
-            a("Furnace Bloom", "Charge a ring of heat around your position. Temporary magma and netherrack plates spread across the floor before the ring flashes outward and ignites intruders.", "♨", 103),
-            a("Solar Crown", "A blazing core forms overhead, then detonates into a wide solar shock. A temporary magma field remains for 12 seconds while the blast sends enemies flying.", "✹", 273),
+            a("Furnace Line", "Split the ground with a glowing molten seam. Netherrack plates appear first, then magma spines punch upward in sequence down the line, striking only when each vent erupts.", "♨", 103),
+            a("Solar Crown", "A blazing magma core descends from overhead, ringed by rotating solar flares. It crashes into the battlefield, leaves a temporary magma crater and detonates in one high-impact solar shock.", "✹", 273),
             "Fireproof Core", "Burning fades rapidly, and fire-based terrain cannot keep you burning for long.",
             "minecraft:item.firecharge.use", "minecraft:entity.blaze.shoot", "minecraft:entity.generic.explode"),
         gem("alloy", "Alloy", 0xC7D1D8, "◇", "CRIT", "ELECTRIC_SPARK",
@@ -226,7 +226,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             "Venomous Edge", "A confirmed melee hit occasionally adds a venom wound and a small damage bonus, never a random poison tick at range.",
             "minecraft:entity.slime.squish", "minecraft:entity.warden.attack_impact", "minecraft:entity.wither.spawn"),
         gem("phantom", "Phantom", 0xC6A0FF, "☾", "WITCH", "ENCHANT",
-            a("Dread Pulse", "A heavy psychic ring expands from you as a visible amethyst shock-front. Enemies are thrown back and briefly disoriented by the impact.", "☾", 35),
+            a("Dread Pulse", "A cone of violet pressure bursts from your hand. Five glass-like nightmare shards flare at the focal point as every enemy caught in the blast is struck and thrown off their line.", "☾", 35),
             a("Nightmare Cage", "Lock one target inside a temporary cage of purple glass. Darkness and slowness keep them trapped while the cage drains their focus.", "↯", 103),
             a("Endless Slumber", "Several nightmare cages rise around nearby enemies at once. They hold briefly, then fracture together in a psychic detonation.", "✧", 273),
             "Dream Guard", "Nausea and darkness are cleared quickly; the passive is defensive and never grants random Strength or Speed.",
@@ -250,7 +250,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             "Night Sovereign", "Your first clean strike while it is genuinely dark gains a controlled bonus, then the passive has a recovery.",
             "minecraft:entity.enderman.stare", "minecraft:entity.wither.ambient", "minecraft:entity.ender_dragon.growl"),
         gem("echo", "Echo", 0x39C9B6, "≋", "SCULK_SOUL", "SONIC_BOOM",
-            a("Resonance Ray", "Charge a focused sonic tone, then send a travelling quartz shock-wall downrange. The wave passes through targets and knocks them back with a concussive crack.", "≋", 35),
+            a("Resonance Ray", "Charge a focused sonic tone, then release a razor-straight sonic lance down your crosshair. The beam hits targets in the lane with a single concussive impact and visible quartz resonance.", "≋", 35),
             a("Bell Breaker", "A huge resonant bell-ring expands from your position. It repels enemies, reverses nearby projectiles and briefly disrupts shields and attacks.", "♢", 103),
             a("Catastrophic Resonance", "Four visible shock rings expand in sequence, each formed by a moving ring of stone displays. The final resonance detonates beneath every target caught in the wave.", "◉", 273),
             "Resonant Radar", "A directional sonar ping reports the nearest hostile player's bearing and distance without outlining them.",
@@ -2404,11 +2404,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                         if (e instanceof Projectile projectile) projectile.setVelocity(projectile.getVelocity().multiply(-1.25));
                     play(p, "minecraft:block.bell.use", 1.2f, 0.55f);
                 } else {
-                    for (int i = 0; i < 4; i++) {
-                        final int pulse = i;
-                        Bukkit.getScheduler().runTaskLater(this, () -> resonancePulse(p, p.getLocation().clone(),
-                            Material.QUARTZ_BLOCK, 3.0 + pulse * 1.65, 22, pulse == 3 ? 14.0 : 3.0, 0.8, 0.3), i * 11L);
-                    }
+                    echoCataclysm(p, p.getLocation().clone(), 8.5, 14.0);
+
                     play(p, "minecraft:entity.warden.sonic_boom", 1.1f, 0.65f);
                 }
             }
@@ -2848,6 +2845,49 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                 age += 2;
             }
         }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private void echoCataclysm(Player owner, Location center, double radius, double damage) {
+        Set<UUID> struck = new HashSet<>();
+        for (int pulse = 0; pulse < 4; pulse++) {
+            final int wave = pulse;
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                List<BlockDisplay> ring = new ArrayList<>();
+                for (int i = 0; i < 20; i++) {
+                    double angle = i * Math.PI * 2 / 20;
+                    BlockDisplay shard = displayBlock(center.clone().add(Math.cos(angle) * 0.4, 0.25, Math.sin(angle) * 0.4),
+                        wave == 3 ? Material.SEA_LANTERN : Material.QUARTZ_BLOCK);
+                    if (shard != null) ring.add(shard);
+                }
+                new BukkitRunnable() {
+                    int age = 0;
+                    @Override public void run() {
+                        if (!owner.isOnline() || age >= 34) {
+                            ring.forEach(ElementalGemsPlugin.this::removeDisplay);
+                            cancel();
+                            return;
+                        }
+                        double currentRadius = 0.4 + (radius - 0.4) * age / 34.0;
+                        for (int i = 0; i < ring.size(); i++) {
+                            double angle = i * Math.PI * 2 / ring.size();
+                            ring.get(i).teleport(center.clone().add(Math.cos(angle) * currentRadius,
+                                0.18 + Math.sin(angle * 4 + age * 0.08) * 0.14,
+                                Math.sin(angle) * currentRadius));
+                        }
+                        if (age % 3 == 0) {
+                            for (LivingEntity e : nearby(center, currentRadius + 0.8, owner)) {
+                                double distance = e.getLocation().distance(center);
+                                if (Math.abs(distance - currentRadius) <= 0.9 && struck.add(e.getUniqueId())) {
+                                    strikeImpact(owner, e, damage, wave == 3 ? Material.SEA_LANTERN : Material.QUARTZ_BLOCK,
+                                        1.1, 0.35);
+                                }
+                            }
+                        }
+                        age += 2;
+                    }
+                }.runTaskTimer(this, 0L, 2L);
+            }, pulse * 10L);
+        }
     }
 
     private void nightmareCrown(Player owner, Location center, double radius, int duration, double damage) {
