@@ -3398,16 +3398,6 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         for (LivingEntity e : nearby(center, radius, p)) immobilize(e, duration);
     }
 
-    private void singularity(Player p, Location center, double radius, int seconds, int rgb) {
-        new BukkitRunnable() { int step = 0; public void run() {
-            if (!p.isOnline() || step >= seconds * 4) { cancel(); return; }
-            double r = Math.max(0.5, radius - step * 0.25); ring(center.clone().add(0, 0.4, 0), r, 28, "REVERSE_PORTAL", rgb, 1.1f, 0.2);
-            for (LivingEntity e : nearby(center, radius, p)) { pull(p, e, 0.65, 0.18); if (step % 5 == 0) potion(e, PotionEffectType.SLOWNESS, 30, 4); if (step % 8 == 0) hit(p, e, 2.5); }
-            step++;
-        }}.runTaskTimer(this, 0L, 5L);
-        new BukkitRunnable() { public void run() { if (!p.isOnline()) return; novaAt(center.clone().add(0, 0.6, 0), radius, rgb, 32); for (LivingEntity e : nearby(center, radius, p)) { hit(p, e, 8); push(p, e, 1.1, 0.55); } }}.runTaskLater(this, seconds * 20L);
-    }
-
     private void ashStorm(Player p, Location center, double radius, int seconds) {
         new BukkitRunnable() { int step = 0; public void run() {
             if (!p.isOnline() || step >= seconds * 2) { cancel(); return; }
