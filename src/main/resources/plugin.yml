@@ -1,9 +1,9 @@
 name: ElementGems
-version: 2.1.0
+version: 3.0.0
 main: com.elementalgems.ElementalGemsPlugin
 api-version: '26.1'
 author: Tyelore
-description: 24 custom elemental Bliss-style gems with unique abilities, tiers, passives, HUD and GUI.
+description: 24 unique elemental gems with animated terrain abilities, charge bars, trust protection and PvP progression.
 commands:
   gem:
     description: ElementGems command atlas, codex and administrator tools.
@@ -15,6 +15,21 @@ commands:
   ultimate:
     description: Cast the ultimate in your offhand Tier III gem.
     usage: /ultimate
+  trust:
+    description: Protect a player from your gem abilities.
+    usage: /trust <player>
+    aliases: [egtrust]
+  trustlist:
+    description: List players you trust.
+    usage: /trustlist
+    aliases: [egtrustlist]
+  untrust:
+    description: Remove a player from your trust list.
+    usage: /untrust <player>
+    aliases: [eguntrust]
+  toggle:
+    description: Toggle ElementGems ability chat notices.
+    usage: /toggle ability
 permissions:
   elementgems.admin:
     description: Gives access to ElementGems administrative commands.
