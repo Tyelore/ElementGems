@@ -61,6 +61,7 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
@@ -120,145 +121,145 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             a("Riptide Rail", "Launch inside a focused water-current dash. A segmented prismarine breaker races beside you, sweeping targets off your line and dousing fire in its wake.", "➤", 35),
             a("Undertow Well", "Plant a rotating whirlpool at your aim point. Its layered water rings pull enemies toward the eye, hold them in a slow current, then release a final undertow shove.", "◎", 103),
             a("Leviathan Breaker", "A towering 5-block wall of blue ice and prismarine rolls forward as a real animated wave. It sweeps a wide lane, extinguishes flames and crashes enemies away at the crest.", "🌊", 273),
-            "Undertow", "Swimming grants a short burst of Dolphin's Grace; water never slows your movement.",
+            "Tidal Momentum", "While submerged, gain Water Breathing and Dolphin's Grace. Leaving water releases a short current burst with an internal recovery.",
             "minecraft:entity.dolphin.splash", "minecraft:block.conduit.activate", "minecraft:entity.ender_dragon.flap"),
         gem("gale", "Gale", 0xEAF7FF, "✧", "CLOUD", "SMALL_GUST",
             a("Jetstream Launch", "Compress the air beneath your boots and blast upward. A ring of moving cloud-glass deflects incoming arrows and leaves you with controlled slow-falling momentum.", "⬆", 35),
             a("Pressure Guillotine", "Fire a razor-thin pressure front down a long lane. A travelling wall of calcite displays marks its path; targets are cut by the shock front and thrown clear.", "⌁", 103),
             a("Cyclone Engine", "A towering spiral of white glass blocks forms around the target zone. It lifts enemies through several rotating passes before collapsing them into a focused downburst.", "⟲", 273),
-            "Featherfall", "Fall damage is reduced. A clean landing releases a small gust beneath your boots.",
+            "Updraft Reserve", "When a long fall begins, air pressure catches you with a short Slow Falling window. The protection cannot be repeatedly refreshed.",
             "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "minecraft:entity.warden.sonic_boom"),
         gem("terra", "Terra", 0x7B673F, "▲", "BLOCK", "HAPPY_VILLAGER",
             a("Kinetic Boulder", "Tear a full stone boulder from the ground and launch it as a moving block projectile. The first enemy or wall it reaches takes the impact and a short knockback.", "◆", 35),
             a("Bastion Rise", "Raise a temporary 5-by-3 stone barricade in front of you. The wall physically blocks the lane, knocks back enemies caught in the rise and crumbles after its short lifetime.", "▥", 103),
             a("Faultline", "A jagged fault surges forward as deepslate plates erupt from the floor. Enemies on the rupture are launched, then struck by the final tectonic shockwave.", "⛰", 273),
-            "Rooted", "Standing on solid ground makes you harder to knock back.",
+            "Fault Anchor", "While grounded, incoming knockback is sharply dampened. A heavy landing briefly steadies you against the next hit.",
             "minecraft:block.stone.hit", "minecraft:block.deepslate.break", "minecraft:entity.generic.explode"),
         gem("pyre", "Pyre", 0xFF6A16, "♨", "FLAME", "LAVA",
             a("Emberwake", "Dash through the fight as a molten streak. The ground you cross becomes temporary netherrack and magma for 12 seconds; enemies caught in the wake are scorched.", "➤", 35),
             a("Furnace Bloom", "Charge a ring of heat around your position. Temporary magma and netherrack plates spread across the floor before the ring flashes outward and ignites intruders.", "♨", 103),
             a("Solar Crown", "A blazing core forms overhead, then detonates into a wide solar shock. A temporary magma field remains for 12 seconds while the blast sends enemies flying.", "✹", 273),
-            "Kindled", "Fire and lava damage are reduced, and burning is extinguished sooner.",
+            "Cinderheart", "Fire damage is reduced and flames fade faster. A nearby attacker who ignites you can be scorched by the backlash.",
             "minecraft:item.firecharge.use", "minecraft:entity.blaze.shoot", "minecraft:entity.generic.explode"),
         gem("alloy", "Alloy", 0xC7D1D8, "◇", "CRIT", "ELECTRIC_SPARK",
             a("Aegis Orbit", "Three heavy iron plates rotate around you for 6 seconds. The first incoming hit is sharply reduced; the plates then snap outward and repel nearby attackers.", "▣", 35),
             a("Railshot", "Fire a high-speed iron slug down your crosshair. The travelling iron block display punches through the first target and detonates in a tight metallic burst.", "✣", 103),
             a("Magnetar Cage", "A magnetic field drags enemies toward a chosen point and raises a temporary iron-bar cage around them. The cage collapses into a heavy metal slam.", "⛓", 273),
-            "Tempered", "Incoming melee damage is slightly reduced while your gem is in the offhand.",
+            "Reactive Alloy", "Your armor braces the first melee impact in a short interval, reducing its force and returning a metallic shove.",
             "minecraft:block.anvil.land", "minecraft:item.trident.throw", "minecraft:block.beacon.activate"),
         gem("wraith", "Wraith", 0x48D9D0, "☽", "SOUL_FIRE_FLAME", "SOUL",
             a("Veilwalk", "Disappear completely from other players: your model, armor, held items and particles are hidden. You phase several blocks forward and leave a brief soul gate behind.", "◌", 35),
             a("Soul Tether", "Bind the enemy under your crosshair to your life-force. For 5 seconds, a portion of damage you take is echoed into the tethered target while you gain a short speed surge.", "⌁", 103),
             a("Requiem Court", "Spectral pylons rise around the target area and three hunting wisps strike in sequence. Each successful hit returns a small amount of health to you.", "☠", 273),
-            "Afterimage", "After taking a heavy hit, a faint soul wisp flashes at your feet. The effect has an internal cooldown.",
+            "Death Echo", "A heavy hit releases a soul afterimage and grants a brief escape window with speed and concealment.",
             "minecraft:entity.allay.ambient_with_item", "minecraft:entity.ghast.scream", "minecraft:entity.evoker.prepare_summon"),
         gem("flora", "Flora", 0xF58BCB, "❀", "CHERRY_LEAVES", "HAPPY_VILLAGER",
             a("Thorn Snare", "A thorn root erupts beneath your target and locks their feet. The ground blooms into a temporary moss-and-root patch that slows anyone crossing it.", "❧", 35),
             a("Heartwood Bastion", "A living wall of temporary logs and leaves grows in front of you. Allies behind it are restored while enemies touching the thorns are pushed away.", "♧", 103),
             a("Verdant Catacomb", "A ring of roots and leaves rises into a temporary thorn garden. Enemies are rooted and cut by thorn lashes; allies standing within the grove are healed.", "✿", 273),
-            "Green Heart", "Standing on grass, moss or rooted dirt slowly restores a small amount of health.",
+            "Verdant Renewal", "Natural growth feeds you: standing on grass, moss, flowering leaves or rooted dirt periodically restores a heart.",
             "minecraft:block.azalea.break", "minecraft:block.roots.place", "minecraft:block.beehive.shear"),
         gem("rift", "Rift", 0x9C42E8, "⟡", "PORTAL", "REVERSE_PORTAL",
             a("Riftstep", "Tear open a violet doorway and blink up to 12 blocks along your sightline. A pair of rotating purple-glass frames marks your departure and arrival points.", "⟡", 35),
             a("Exchange Gate", "Lock the enemy under your crosshair and exchange positions in a snapping two-way rift. Both endpoints flare and the target is briefly slowed.", "⇄", 103),
             a("Event Horizon", "Open a true visual singularity: an obsidian core with orbiting void blocks. Nearby enemies are pulled into its center before the hole implodes in a final burst.", "◉", 273),
-            "Riftwalker", "Ender pearl teleportation has a shorter recovery and does not inflict teleport damage.",
+            "Phase Traction", "An ender-pearl arrival grants a brief phase buffer, reducing fall impact and giving you a short repositioning burst.",
             "minecraft:block.portal.travel", "minecraft:entity.enderman.teleport", "minecraft:entity.warden.sonic_boom"),
         gem("chrono", "Chrono", 0xE7C65B, "◷", "ENCHANT", "END_ROD",
             a("Rewind Step", "Rewind your position and health to a recent snapshot from the last few seconds. A golden clock-ring marks the point you left and the point you return to.", "↶", 35),
             a("Second Hand Lock", "Trap the target in a short-lived golden stasis frame. Their movement and attack timing are suppressed while the clockwork cage holds them in place.", "⌛", 103),
             a("Paradox Field", "A large time-dome records enemies inside it, suspends their movement for several seconds, then snaps them back to their recorded positions in a final temporal pulse.", "◷", 273),
-            "Second Hand", "Negative potion effects on you have a slightly shorter duration.",
+            "Borrowed Seconds", "A clean melee hit steals a few seconds from your active gem cooldowns. This time theft has a meaningful recovery.",
             "minecraft:block.note_block.chime", "minecraft:block.amethyst_block.chime", "minecraft:block.conduit.deactivate"),
         gem("prism", "Prism", 0xD77BFF, "✧", "END_ROD", "WITCH",
             a("Shard Relay", "Charge a crystal focus, then launch six amethyst shards in a staggered volley. Each shard bends toward your marked target and the final shard bursts into splinters.", "✦", 35),
             a("Refractive Bastion", "A faceted amethyst shell forms around you and absorbs incoming pressure. When its protection ends, the crystal shell fractures outward and knocks nearby enemies back.", "⬡", 103),
             a("Spectrum Cathedral", "Crystal spires erupt at several points around the arena. They connect in a bright lattice, then detonate one by one in focused shard bursts.", "✧", 273),
-            "Refraction", "The first projectile that nearly hits you has a small chance to be deflected; a prism glint signals the trigger.",
+            "Prismatic Parry", "A crystal ward can catch and reverse an incoming projectile. The ward has a clear recovery and cannot be spammed.",
             "minecraft:block.amethyst_block.break", "minecraft:block.glass.break", "minecraft:entity.ender_dragon.growl"),
         gem("mire", "Mire", 0x60452E, "◍", "FALLING_DUST", "BUBBLE",
             a("Sludge Mortar", "Launch a heavy animated mud glob. It splashes on impact and leaves a temporary mud crater that drags down anyone who crosses it.", "●", 35),
             a("Sinking Ground", "The earth beneath a chosen area becomes a temporary mudflat. Enemies sink into the mire, are pulled toward its center and struggle to sprint out.", "〰", 103),
             a("Drowned Fen", "A wide patch of ground turns into a temporary fen of mud and rooted dirt. The bog draws enemies inward in repeated pulses before a final sinking surge.", "◉", 273),
-            "Bogborn", "Slowness effects are less effective against you.",
+            "Bogwalker", "Mud, soul sand and powder snow do not bog you down as severely; hostile terrain becomes a route you can cross.",
             "minecraft:block.mud.place", "minecraft:block.bubble_column.upwards_ambient", "minecraft:entity.slime.squish"),
         gem("magma", "Magma", 0xFF5A12, "♨", "DRIPPING_LAVA", "SMOKE",
             a("Molten Core", "Hurl a glowing magma block projectile. On impact it bursts into molten fragments, burns nearby enemies and scars the floor with a short-lived hot patch.", "●", 35),
             a("Caldera Charge", "Build pressure for a visible charge bar, then vent the stored heat in a ring of temporary magma and netherrack. The ring erupts after the charge completes.", "⬟", 103),
             a("Volcanic Heart", "A volcanic vent field opens around your target point. Basalt spires rise, magma plates spread for 12 seconds and several geysers erupt beneath enemies.", "▲", 273),
-            "Basalt Blood", "Fire damage is reduced and lava contact grants a brief resistance pulse.",
+            "Lavaheart", "Fire and lava damage are heavily reduced. Contact with lava immediately seals you in a short fireproof state.",
             "minecraft:block.lava.pop", "minecraft:item.firecharge.use", "minecraft:entity.generic.explode"),
         gem("cinder", "Cinder", 0xA6A6A6, "☄", "ASH", "WHITE_ASH",
             a("Ashfall Cutter", "Send a rolling front of blackstone and ash down a narrow lane. The visible wall pushes through the fight and strips enemies of their vision briefly.", "☄", 35),
             a("Smoke Vanish", "Dissolve into ash and become fully hidden from other players, including armor and held items. Reappear at a nearby shadow point with a short speed burst.", "↝", 103),
             a("Pyroclastic Front", "A broad moving curtain of basalt and blackstone sweeps across the arena. Enemies caught inside are scorched, blinded and driven out of the ash front.", "☁", 273),
-            "Ashen Lungs", "Blindness and darkness effects on you are shortened.",
+            "Ashen Lungs", "Smoke and darkness cannot hold your sight for long. A hit while crouching can trigger a brief ash escape.",
             "minecraft:block.fire.extinguish", "minecraft:block.campfire.crackle", "minecraft:entity.blaze.ambient"),
         gem("haze", "Haze", 0xA6A6B8, "☁", "CAMPFIRE_COSY_SMOKE", "LARGE_SMOKE",
             a("Smoke Veil", "Deploy a real screen of pale glass-like smoke panels, then vanish completely from other players for a brief reposition. Your armor and held items disappear with you.", "☁", 35),
             a("Mirror Shift", "Create three shifting haze mirrors around your target point. Enemies lose their bearings as you blink to the mirror farthest from them.", "◉", 103),
             a("Dead Air Maze", "Raise a temporary maze of translucent grey panels across a wide area. Enemies are slowed and disoriented inside while you move unseen through the smoke.", "☷", 273),
-            "Low Profile", "Sneaking for a moment releases a faint smoke wisp and makes you harder to track visually.",
+            "Still Mist", "Crouching while holding position lets you dissolve into a short full-body concealment. Moving or attacking breaks the veil.",
             "minecraft:block.fire.ambient", "minecraft:entity.phantom.ambient", "minecraft:entity.illusioner.mirror_move"),
         gem("glacier", "Glacier", 0xBDEEFF, "❄", "SNOWFLAKE", "END_ROD",
             a("Ice Needle", "Launch a compact packed-ice projectile that freezes the first target it touches. A sharp crystal shell forms around the impact point and cracks away moments later.", "❄", 35),
             a("Permafrost Cocoon", "Encapsulate yourself in a temporary packed-ice cocoon. You are heavily protected and healed while inside; the shell melts away after a short defensive window.", "▱", 103),
             a("Absolute Zero", "Flash-freeze enemies in a broad radius inside visible ice prisons. The shells hold them in place, then shatter together in a focused frost burst.", "✥", 273),
-            "Cold Blood", "Freeze effects and incoming slowness are reduced.",
+            "Permafrost", "Freeze damage is reduced and slowness is resisted. Powder snow no longer traps your movement.",
             "minecraft:block.glass.hit", "minecraft:block.powder_snow.step", "minecraft:block.glass.break"),
         gem("crimson", "Crimson", 0xB51235, "♥", "DAMAGE_INDICATOR", "DRIPPING_WATER",
             a("Sanguine Thread", "Fire a blood-red tether into your target. The thread pulses several times, draining their health and returning a portion to you.", "♥", 35),
             a("Heartbeat Rush", "Enter a combat rhythm: your next melee hit is empowered with a wound effect, while a short regeneration surge keeps you fighting.", "†", 103),
             a("Red Eclipse", "A crimson field blooms around you. Your strikes gain lifesteal and nearby enemies are marked by a blood-moon pulse before the field detonates.", "☾", 273),
-            "Blood Price", "At low health, a brief regeneration pulse can trigger once per cooldown.",
+            "Blood Rebate", "Defeating an enemy restores health and briefly empowers your next exchange. The recovery prevents kill-chain abuse.",
             "minecraft:entity.player.hurt", "minecraft:entity.wither.shoot", "minecraft:entity.wither.ambient"),
         gem("vapor", "Vapor", 0xB8E9F5, "≈", "CLOUD", "WHITE_ASH",
             a("Vapor Slip", "Burst into mist and dash through a short lane. You are fully concealed from other players during the slip, including armor and held items.", "≈", 35),
             a("Dewguard", "Form a visible sphere of pale-blue mist panels around yourself. The veil extinguishes fire, restores health and softens incoming damage while it lasts.", "❋", 103),
             a("Whiteout Chamber", "A shifting dome of fog-panels surrounds the battlefield. Enemies inside lose their bearings and are slowed while you gain speed and full concealment.", "☁", 273),
-            "Mistwalker", "Fall damage is slightly reduced and landing creates a soft cloud puff.",
+            "Soft Landing", "Fall damage is reduced. Surviving a hard landing converts the impact into a short burst of movement.",
             "minecraft:entity.breeze.idle_air", "minecraft:block.campfire.crackle", "minecraft:entity.phantom.flap"),
         gem("toxin", "Toxin", 0xA3F02B, "☣", "ENTITY_EFFECT", "BUBBLE",
             a("Venom Spike", "Fire a fast green slime-core projectile that bursts on contact. The target is poisoned and their armor is corroded by the caustic splash.", "☣", 35),
             a("Caustic Pool", "Corrode the floor into a temporary field of lime terracotta and moss. Enemies standing in it are poisoned and weakened until they escape.", "●", 103),
             a("Plague Engine", "A toxic green core expands into a visible dome. Enemies caught inside are poisoned in pulses and take a final caustic burst when the dome collapses.", "☠", 273),
-            "Antitoxin", "Poison is less effective against you and expires sooner.",
+            "Venomous Edge", "Your melee strikes can apply a controlled venom mark. The effect is occasional, not a constant poison aura.",
             "minecraft:entity.slime.squish", "minecraft:entity.warden.attack_impact", "minecraft:entity.wither.spawn"),
         gem("phantom", "Phantom", 0xC6A0FF, "☾", "WITCH", "ENCHANT",
             a("Dread Pulse", "A heavy psychic ring expands from you as a visible amethyst shock-front. Enemies are thrown back and briefly disoriented by the impact.", "☾", 35),
             a("Nightmare Cage", "Lock one target inside a temporary cage of purple glass. Darkness and slowness keep them trapped while the cage drains their focus.", "↯", 103),
             a("Endless Slumber", "Several nightmare cages rise around nearby enemies at once. They hold briefly, then fracture together in a psychic detonation.", "✧", 273),
-            "Dreamveil", "Nausea and darkness effects on you have reduced duration.",
+            "Dream Guard", "Illusions and disorientation lose their grip quickly. The passive resists nausea and darkness without granting random combat buffs.",
             "minecraft:entity.warden.sonic_boom", "minecraft:entity.illusioner.cast_spell", "minecraft:entity.ghast.scream"),
         gem("volt", "Volt", 0xFFF05A, "ϟ", "ELECTRIC_SPARK", "CRIT",
             a("Arc Lock", "Snap a bolt of lightning onto the target under your crosshair. The current chains to nearby enemies and briefly locks their movement.", "ϟ", 35),
             a("Capacitor Beam", "Hold the charge for a visible power bar, then release a sustained golden beam. The longer full charge is rewarded with a piercing burst and knockback.", "➤", 103),
             a("Thunderhead", "Call a storm of lightning pylons around the target zone. Each strike is telegraphed by a rising yellow rod before the bolt lands.", "ϟ", 273),
-            "Static Charge", "Rain and thunderstorms grant a brief speed pulse.",
+            "Storm Circuit", "Sprinting in rain builds static momentum. Your first charged strike after a short interval releases a small electrical burst.",
             "minecraft:entity.lightning_bolt.impact", "minecraft:entity.lightning_bolt.thunder", "minecraft:entity.ender_dragon.flap"),
         gem("orbit", "Orbit", 0x7134B8, "◎", "REVERSE_PORTAL", "PORTAL",
             a("Orbital Slam", "Lift the target into a tight orbit, suspend them for a heartbeat, then drive them straight into the ground with a crushing impact.", "↟", 35),
             a("Gravity Well", "Three dark blocks orbit around you as a gravity field pulls enemies inward. The orbiting mass then flings them away from the center.", "⊙", 103),
             a("Black Hole", "Create a dark event horizon with a visible obsidian core and rotating debris. It drags enemies toward its center, compresses them, then implodes.", "◉", 273),
-            "Mass Anchor", "Knockback against you is slightly reduced.",
+            "Mass Anchor", "Gravity resists forced movement: knockback and pull effects have substantially less influence while you are grounded.",
             "minecraft:block.beacon.power_select", "minecraft:entity.generic.explode", "minecraft:block.end_portal.spawn"),
         gem("eclipse", "Eclipse", 0x17121F, "◐", "SQUID_INK", "REVERSE_PORTAL",
             a("Umbral Fade", "Melt into a shadow pool and become completely hidden from other players, including armor and held items. Reappear several blocks forward with a burst of speed.", "◐", 35),
             a("Nightglass Prison", "Black-glass tendrils rise into a temporary cage around your target. The darkness binds their feet and blocks their escape for a short duration.", "⛓", 103),
             a("Total Eclipse", "A dome of dark glass closes over the arena. You blink between marked enemies from behind while the eclipse field suppresses their movement.", "◑", 273),
-            "Night Sovereign", "Darkness and night grant a small strength pulse.",
+            "Night Sovereign", "In darkness, your first clean strike in each interval gains a precision bonus. Daylight does not empower it.",
             "minecraft:entity.enderman.stare", "minecraft:entity.wither.ambient", "minecraft:entity.ender_dragon.growl"),
         gem("echo", "Echo", 0x39C9B6, "≋", "SCULK_SOUL", "SONIC_BOOM",
             a("Resonance Ray", "Charge a focused sonic tone, then send a travelling quartz shock-wall downrange. The wave passes through targets and knocks them back with a concussive crack.", "≋", 35),
             a("Bell Breaker", "A huge resonant bell-ring expands from your position. It repels enemies, reverses nearby projectiles and briefly disrupts shields and attacks.", "♢", 103),
             a("Catastrophic Resonance", "Four visible shock rings expand in sequence, each formed by a moving ring of stone displays. The final resonance detonates beneath every target caught in the wave.", "◉", 273),
-            "Resonant Core", "Standing on sculk grants a short resistance pulse.",
+            "Resonant Radar", "At intervals, nearby hostile players trigger a directional sonar ping and a distance readout. No constant glowing outline is applied.",
             "minecraft:block.note_block.bell", "minecraft:block.bell.use", "minecraft:entity.warden.sonic_boom"),
         gem("decay", "Decay", 0x59405D, "✥", "SPORE_BLOSSOM_AIR", "ASH",
             a("Rotseed", "Plant a rotseed at your feet. A temporary mycelium patch spreads across the ground and withers enemies who stand on it.", "✥", 35),
             a("Parasite Harvest", "Attach a necrotic parasite to the target. It drains them in timed pulses and returns stolen vitality to you with each successful tick.", "⌁", 103),
             a("Necrotic Orchard", "A dead grove of mycelium and roots spreads through the arena. Enemies are trapped in its briar cages and withered by a final necrotic bloom.", "✥", 273),
-            "Rotproof", "Wither is less effective against you.",
+            "Rotproof", "Wither cannot take hold for its full duration. Your strikes can leave a brief rot mark on one target at a time.",
             "minecraft:block.spore_blossom.big", "minecraft:entity.wither.ambient", "minecraft:block.sculk.spread")
     );
 
@@ -282,6 +283,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     private final Map<UUID, BossBar> chargeBars = new HashMap<>();
     private final Map<UUID, Long> globalAbilityReady = new HashMap<>();
     private final Set<UUID> abilityChatEnabled = new HashSet<>();
+    private final Map<String, Long> passiveCooldowns = new HashMap<>();
+    private final Map<UUID, Long> movementLockUntil = new HashMap<>();
 
     private NamespacedKey gemIdKey, tierKey, pristineKey, tokenKey, utilityKey;
     private long ticks;
@@ -322,6 +325,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     @Override public void onDisable() {
         cooldownUntil.clear();
         history.clear();
+        passiveCooldowns.clear();
+        movementLockUntil.clear();
         phaseUntil.clear();
         guardUntil.clear();
         soulTethers.clear();
@@ -450,28 +455,32 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     }
 
     private void sendCommandGuide(CommandSender sender) {
-        sender.sendMessage(Component.text("✦ ELEMENTGEMS  /  COMMAND ATLAS", NamedTextColor.AQUA, TextDecoration.BOLD));
-        sender.sendMessage(Component.text("PLAYER COMMANDS", NamedTextColor.GRAY, TextDecoration.BOLD));
-        commandLine(sender, "✦", "/gems menu", "Open the 24-gem codex.", NamedTextColor.AQUA);
-        commandLine(sender, "◇", "/gems list", "Browse every element.", NamedTextColor.AQUA);
-        commandLine(sender, "▣", "/gems info <gem>", "Read a gem's abilities and passive.", NamedTextColor.AQUA);
-        commandLine(sender, "⌁", "/gems status", "Inspect the gem in your offhand.", NamedTextColor.AQUA);
-        commandLine(sender, "⚒", "/gems recipes", "View available crafting recipes.", NamedTextColor.AQUA);
-        commandLine(sender, "Ⅰ", "/ability 1", "Cast your first ability.", NamedTextColor.AQUA);
-        commandLine(sender, "Ⅱ", "/ability 2", "Cast your unlocked second ability.", NamedTextColor.AQUA);
-        commandLine(sender, "✹", "/ultimate", "Cast your unlocked ultimate.", NamedTextColor.LIGHT_PURPLE);
-        commandLine(sender, "♧", "/trust <player>", "Protect a player from your abilities.", NamedTextColor.GREEN);
-        commandLine(sender, "♧", "/trustlist", "Show players you trust.", NamedTextColor.GREEN);
-        commandLine(sender, "♧", "/untrust <player>", "Remove a player from your trust list.", NamedTextColor.GREEN);
-        commandLine(sender, "◉", "/toggle ability", "Toggle your personal ability chat notices (off by default).", NamedTextColor.GREEN);
-        sender.sendMessage(Component.text("ADMIN COMMANDS", NamedTextColor.GOLD, TextDecoration.BOLD));
-        adminCommandLine(sender, "/gem give <gem> [player]", "Give a Tier I gem.");
-        adminCommandLine(sender, "/gem allowance <player> <number>", "Change a player's gem carry limit (default 1).");
-        adminCommandLine(sender, "/gem nocooldown <player> <on|off>", "Toggle cooldown bypass.");
+        sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("✦  ELEMENTGEMS  /  COMMAND INDEX", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
+        sender.sendMessage(Component.text("PLAYER ACCESS  •  AVAILABLE TO EVERYONE", NamedTextColor.AQUA, TextDecoration.BOLD));
+        commandLine(sender, "✦", "/gems menu", "Open the elemental archive.", NamedTextColor.AQUA);
+        commandLine(sender, "◇", "/gems list", "List all 24 relics.", NamedTextColor.AQUA);
+        commandLine(sender, "▣", "/gems info <gem>", "Read powers, passive and details.", NamedTextColor.AQUA);
+        commandLine(sender, "⌁", "/gems status", "Inspect your offhand relic, tier and condition.", NamedTextColor.AQUA);
+        commandLine(sender, "⚒", "/gems recipes", "View crafting recipes available to you.", NamedTextColor.AQUA);
+        commandLine(sender, "Ⅰ", "/ability 1", "Cast your first ability.", NamedTextColor.GREEN);
+        commandLine(sender, "Ⅱ", "/ability 2", "Cast your unlocked second ability.", NamedTextColor.GREEN);
+        commandLine(sender, "✹", "/ultimate", "Cast your Tier III ultimate.", NamedTextColor.LIGHT_PURPLE);
+        commandLine(sender, "♧", "/trust <player>", "Make your abilities harmless to this player.", NamedTextColor.GREEN);
+        commandLine(sender, "♧", "/trustlist", "Display your trusted players.", NamedTextColor.GREEN);
+        commandLine(sender, "♧", "/untrust <player>", "Remove someone from your trust list.", NamedTextColor.GREEN);
+        commandLine(sender, "◉", "/toggle ability", "Show or hide ability announcements in chat.", NamedTextColor.GREEN);
+        sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("OPERATOR ACCESS  •  PERMISSION REQUIRED", NamedTextColor.GOLD, TextDecoration.BOLD));
+        adminCommandLine(sender, "/gem give <gem> [player]", "Create a Tier I relic.");
+        adminCommandLine(sender, "/gem allowance <player> <number>", "Set a player's relic carry limit.");
+        adminCommandLine(sender, "/gem nocooldown <player> <on|off>", "Toggle ability cooldown bypass.");
         adminCommandLine(sender, "/gem reload", "Reload plugin configuration.");
-        sender.sendMessage(Component.text("Balance: 35s dash • 103s major • 273s ultimate (minimum ~31s / 91s / 241s at +3 Pristine).", NamedTextColor.DARK_GRAY));
-        sender.sendMessage(Component.text("Damage values target 2–5 hearts after armor and Protection; shields and server damage rules still apply.", NamedTextColor.DARK_GRAY));
-        sender.sendMessage(Component.text("Gem abilities only work while the gem is in your OFFHAND. Gems cannot be dropped.", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("COMBAT RHYTHM", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
+        sender.sendMessage(Component.text("35s mobility  •  103s major  •  273s ultimate", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("+3 Pristine reduces cooldowns; -3 Broken disables abilities.", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("Gems must be in the OFFHAND to cast. Survival storage is blocked; Creative storage is allowed.", NamedTextColor.DARK_GRAY));
     }
 
     private void commandLine(CommandSender sender, String icon, String syntax, String description, NamedTextColor color) {
@@ -508,7 +517,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
 
     private void openGemMenu(Player p) {
         MenuHolder holder = new MenuHolder("catalog", null);
-        Inventory inv = Bukkit.createInventory(holder, 54, Component.text("✦  ELEMENTAL CODEX  ✦", NamedTextColor.AQUA));
+        Inventory inv = Bukkit.createInventory(holder, 54, Component.text("✦  RELIC ARCHIVE  /  24 ELEMENTS  ✦", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
         holder.bind(inv);
         fillFrame(inv, Material.BLACK_STAINED_GLASS_PANE);
         int[] slots = {10,11,12,14,15,16,19,20,21,23,24,25,28,29,30,32,33,34,37,38,39,41,42,43};
@@ -526,14 +535,14 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         inv.setItem(4, named(Material.NETHER_STAR, Component.text("THE ELEMENTAL CODEX", NamedTextColor.AQUA, TextDecoration.BOLD),
             List.of(Component.text("24 elements • 24 passives • 72 abilities", NamedTextColor.GRAY),
                     Component.text("Your active power comes from the gem in your offhand.", NamedTextColor.DARK_GRAY))));
-        inv.setItem(49, named(Material.BOOK, Component.text("COMMAND ATLAS", NamedTextColor.YELLOW, TextDecoration.BOLD),
+        inv.setItem(49, named(Material.BOOK, Component.text("COMMAND INDEX  /  OPEN /gems", NamedTextColor.YELLOW, TextDecoration.BOLD),
             List.of(Component.text("Use /gems for the command guide.", NamedTextColor.GRAY))));
         p.openInventory(inv);
     }
 
     private void openGemDetails(Player p, Gem g) {
         MenuHolder holder = new MenuHolder("detail", g.id());
-        Inventory inv = Bukkit.createInventory(holder, 45, Component.text(g.symbol() + "  " + g.name().toUpperCase(Locale.ROOT) + "  /  PROFILE", TextColor.color(g.rgb())));
+        Inventory inv = Bukkit.createInventory(holder, 45, Component.text("✦  " + g.name().toUpperCase(Locale.ROOT) + "  /  RELIC DOSSIER", TextColor.color(g.rgb()), TextDecoration.BOLD));
         holder.bind(inv);
         fillFrame(inv, Material.PURPLE_STAINED_GLASS_PANE);
         inv.setItem(4, named(Material.NETHER_STAR, Component.text("ELEMENT PROFILE  /  " + g.name().toUpperCase(Locale.ROOT), TextColor.color(g.rgb()), TextDecoration.BOLD),
@@ -782,13 +791,19 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (held.getAmount() <= 1) p.getInventory().setItemInMainHand(null); else held.setAmount(held.getAmount() - 1);
     }
     private void announceAwakening(Player p, Gem g) {
-        Bukkit.broadcast(Component.text("✦  " + p.getName() + " HAS AWAKENED  ✦", TextColor.color(g.rgb()), TextDecoration.BOLD));
-        Bukkit.broadcast(Component.text(g.symbol() + "  " + g.name() + " Ultimate Unlocked", NamedTextColor.LIGHT_PURPLE));
+        Component announcement = Component.text("✦  " + p.getName() + " HAS AWAKENED  ✦",
+            TextColor.color(g.rgb()), TextDecoration.BOLD);
+        Bukkit.broadcast(announcement);
         for (Player online : Bukkit.getOnlinePlayers()) {
-            play(online, "minecraft:ui.toast.challenge_complete", 1f, 0.8f);
-            online.sendMessage(Component.text("✦ " + p.getName() + " HAS AWAKENED  /  " + g.name() + " ULTIMATE UNLOCKED", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
+            online.sendTitle("✦ " + p.getName() + " HAS AWAKENED ✦",
+                g.symbol() + "  " + g.name().toUpperCase(Locale.ROOT) + " ULTIMATE UNLOCKED",
+                10, 75, 25);
+            online.sendActionBar(Component.text("TIER III AWAKENED  /  " + g.name(),
+                NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD));
+            play(online, "minecraft:ui.toast.challenge_complete", 1.0f, 0.78f);
         }
     }
+
     private void spawnTrader(Player p) {
         Location at = p.getLocation().clone().add(p.getLocation().getDirection().normalize().multiply(2));
         Villager v = p.getWorld().spawn(at, Villager.class, villager -> { villager.setCustomName("§b✦ Elemental Trader"); villager.setCustomNameVisible(true); villager.setProfession(Villager.Profession.CLERIC); villager.setVillagerLevel(5); villager.setPersistent(true); });
@@ -818,14 +833,15 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player p) || event.getView().getTopInventory().getHolder() instanceof MenuHolder) return;
         ItemStack current = event.getCurrentItem(), cursor = event.getCursor();
+        boolean creativeStorage = p.getGameMode() == GameMode.CREATIVE;
         if (event.getAction().name().startsWith("DROP") && isGem(current)) { event.setCancelled(true); return; }
         Inventory clicked = event.getClickedInventory();
         boolean clickedTop = clicked != null && clicked == event.getView().getTopInventory() && clicked != p.getInventory();
-        boolean cursorIntoStorage = clickedTop && isGem(cursor);
-        boolean swapHotbarIntoStorage = clickedTop && event.getHotbarButton() >= 0 && isGem(p.getInventory().getItem(event.getHotbarButton()));
-        boolean swapOffhandIntoStorage = clickedTop && event.getClick().name().equals("SWAP_OFFHAND") && isGem(p.getInventory().getItemInOffHand());
-        boolean movingGemWithinTop = clickedTop && isGem(current) && (event.isShiftClick() || event.getAction().name().contains("MOVE"));
-        boolean shiftPlayerGemIntoContainer = !clickedTop && event.isShiftClick() && isGem(current)
+        boolean cursorIntoStorage = !creativeStorage && clickedTop && isGem(cursor);
+        boolean swapHotbarIntoStorage = !creativeStorage && clickedTop && event.getHotbarButton() >= 0 && isGem(p.getInventory().getItem(event.getHotbarButton()));
+        boolean swapOffhandIntoStorage = !creativeStorage && clickedTop && event.getClick().name().equals("SWAP_OFFHAND") && isGem(p.getInventory().getItemInOffHand());
+        boolean movingGemWithinTop = !creativeStorage && clickedTop && isGem(current) && (event.isShiftClick() || event.getAction().name().contains("MOVE"));
+        boolean shiftPlayerGemIntoContainer = !creativeStorage && !clickedTop && event.isShiftClick() && isGem(current)
             && event.getView().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING;
         boolean restrictedPlayerSlot = clicked == p.getInventory()
             && (isGem(cursor) || (event.getClick().name().equals("SWAP_OFFHAND") && isGem(p.getInventory().getItemInOffHand())) || (event.getHotbarButton() >= 0 && isGem(p.getInventory().getItem(event.getHotbarButton()))))
@@ -850,26 +866,29 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (!(event.getWhoClicked() instanceof Player p) || event.getView().getTopInventory().getHolder() instanceof MenuHolder) return;
         boolean gemCursor = isGem(event.getOldCursor());
         int topSize = event.getView().getTopInventory().getSize();
-        boolean touchesRestrictedSlot = event.getRawSlots().stream().anyMatch(slot -> slot < topSize
-            || event.getView().getSlotType(slot) == org.bukkit.event.inventory.InventoryType.SlotType.ARMOR
-            || event.getView().getSlotType(slot) == org.bukkit.event.inventory.InventoryType.SlotType.CRAFTING
-            || event.getView().getSlotType(slot) == org.bukkit.event.inventory.InventoryType.SlotType.RESULT);
-        if (gemCursor && touchesRestrictedSlot) {
+        boolean touchesContainer = event.getRawSlots().stream().anyMatch(slot -> slot < topSize);
+        boolean touchesRestrictedPlayerSlot = event.getRawSlots().stream().anyMatch(slot -> slot >= topSize
+            && (event.getView().getSlotType(slot) == org.bukkit.event.inventory.InventoryType.SlotType.ARMOR
+                || event.getView().getSlotType(slot) == org.bukkit.event.inventory.InventoryType.SlotType.CRAFTING
+                || event.getView().getSlotType(slot) == org.bukkit.event.inventory.InventoryType.SlotType.RESULT));
+        if (gemCursor && ((p.getGameMode() != GameMode.CREATIVE && touchesContainer) || touchesRestrictedPlayerSlot)) {
             event.setCancelled(true);
-            p.sendActionBar(Component.text("Gems cannot be placed in containers, armor, bundles, or crafting slots.", NamedTextColor.RED));
+            p.sendActionBar(Component.text("Survival gems stay in your inventory or offhand. Creative mode may store them; crafting and armor slots remain blocked.", NamedTextColor.RED));
             return;
         }
-        if (gemCursor && countGems(p) >= gemLimit(p.getUniqueId()) && event.getRawSlots().stream().anyMatch(s -> s >= event.getView().getTopInventory().getSize())) event.setCancelled(true);
+        if (gemCursor && countGems(p) >= gemLimit(p.getUniqueId())
+            && event.getRawSlots().stream().anyMatch(slot -> slot >= topSize)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMoveGemInInventory(InventoryMoveItemEvent event) {
-        if (isGem(event.getItem())) event.setCancelled(true);
+        // Creative storage is allowed. Survival players cannot insert gems into containers
+        // through their inventory, and allowing hopper movement keeps creative storage usable.
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onHopperPickupGem(InventoryPickupItemEvent event) {
-        if (isGem(event.getItem().getItemStack())) event.setCancelled(true);
+        // Do not cancel: gems placed in containers by a creative player may be moved by hoppers.
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -893,7 +912,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onArmorStandGemStorage(PlayerArmorStandManipulateEvent event) {
         // Depositing a gem is blocked; retrieving an old gem from a stand remains possible.
-        if (isGem(event.getPlayerItem())) {
+        if (event.getPlayer().getGameMode() != GameMode.CREATIVE && isGem(event.getPlayerItem())) {
             event.setCancelled(true);
             event.getPlayer().sendActionBar(Component.text("Gems cannot be stored on armor stands.", NamedTextColor.RED));
         }
@@ -901,7 +920,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onItemFrameGemStorage(PlayerItemFrameChangeEvent event) {
-        if (event.getAction() != PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE && isGem(event.getItemStack())) {
+        if (event.getPlayer().getGameMode() != GameMode.CREATIVE && event.getAction() != PlayerItemFrameChangeEvent.ItemFrameChangeAction.REMOVE && isGem(event.getItemStack())) {
             event.setCancelled(true);
             event.getPlayer().sendActionBar(Component.text("Gems cannot be stored in item frames.", NamedTextColor.RED));
         }
@@ -909,7 +928,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFlowerPotGemStorage(PlayerFlowerPotManipulateEvent event) {
-        if (event.isPlacing() && isGem(event.getItem())) {
+        if (event.getPlayer().getGameMode() != GameMode.CREATIVE && event.isPlacing() && isGem(event.getItem())) {
             event.setCancelled(true);
             event.getPlayer().sendActionBar(Component.text("Gems cannot be stored in flower pots.", NamedTextColor.RED));
         }
@@ -968,12 +987,23 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         UUID id = event.getPlayer().getUniqueId();
         history.remove(id); phaseUntil.remove(id); guardUntil.remove(id); soulTethers.remove(id); soulTetherUntil.remove(id);
         bloodFrenzyUntil.remove(id); bloodPriceReady.remove(id); afterimageReady.remove(id); prismDeflectReady.remove(id); empoweredHits.remove(id); noCooldown.remove(id);
-        concealedUntil.remove(id); cancelCharge(id, false); abilityChatEnabled.remove(id); globalAbilityReady.remove(id);
+        concealedUntil.remove(id); cancelCharge(id, false); abilityChatEnabled.remove(id); globalAbilityReady.remove(id); movementLockUntil.remove(id);
+        passiveCooldowns.keySet().removeIf(key -> key.startsWith(id + ":"));
         cooldownUntil.keySet().removeIf(key -> key.startsWith(id + ":"));
     }
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player victim = event.getPlayer(), killer = victim.getKiller();
+        if (killer != null && !killer.getUniqueId().equals(victim.getUniqueId())) {
+            GemState killerGem = activeGem(killer);
+            if (killerGem != null && killerGem.pristine() > -3 && killerGem.id().equals("crimson")
+                && passiveReady(killer, "crimson-rebate", 20000L)) {
+                heal(killer, 6.0);
+                effect(killer, PotionEffectType.REGENERATION, 50, 0);
+                killer.sendActionBar(Component.text("♥ BLOOD REBATE  /  +3 HEARTS", NamedTextColor.RED, TextDecoration.BOLD));
+                play(killer, "minecraft:entity.player.levelup", 0.8f, 1.25f);
+            }
+        }
         if (killer == null || killer.getUniqueId().equals(victim.getUniqueId())) return;
         ItemStack offhand = victim.getInventory().getItemInOffHand(); GemState state = stateOf(offhand);
         if (state == null) return;
@@ -1010,6 +1040,8 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         ticks += 2;
         long now = System.currentTimeMillis();
         tickConcealment();
+        movementLockUntil.entrySet().removeIf(entry -> entry.getValue() <= now);
+        passiveCooldowns.entrySet().removeIf(entry -> entry.getValue() <= now);
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (ticks % 20 == 0) updateNameStyle(p);
             if (p.isDead()) continue;
@@ -1092,24 +1124,128 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         return left <= 0 ? "READY" : ((left + 999) / 1000) + "s";
     }
 
+    private boolean passiveReady(Player p, String passive, long cooldownMillis) {
+        String key = p.getUniqueId() + ":" + passive;
+        long now = System.currentTimeMillis();
+        if (passiveCooldowns.getOrDefault(key, 0L) > now) return false;
+        passiveCooldowns.put(key, now + cooldownMillis);
+        return true;
+    }
+
     private void applyPassive(Player p, Gem g) {
+        Location feet = p.getLocation();
+        Material ground = feet.clone().subtract(0, 1, 0).getBlock().getType();
         switch (g.id()) {
-            case "tide" -> { if (p.isInWater()) effect(p, PotionEffectType.DOLPHINS_GRACE, 45, 0); }
-            case "pyre", "magma" -> effect(p, PotionEffectType.FIRE_RESISTANCE, 45, 0);
-            case "wraith" -> { if (p.getLocation().getBlock().getLightLevel() <= 5) effect(p, PotionEffectType.NIGHT_VISION, 60, 0); }
-            case "flora" -> { Material ground = p.getLocation().clone().subtract(0, 1, 0).getBlock().getType(); if (ground == Material.GRASS_BLOCK || ground == Material.MOSS_BLOCK || ground == Material.ROOTED_DIRT) effect(p, PotionEffectType.REGENERATION, 40, 0); }
-            case "chrono" -> p.removePotionEffect(PotionEffectType.SLOWNESS);
-            case "prism" -> effect(p, PotionEffectType.LUCK, 45, 0);
-            case "mire" -> p.removePotionEffect(PotionEffectType.SLOWNESS);
-            case "cinder" -> { p.removePotionEffect(PotionEffectType.BLINDNESS); p.removePotionEffect(PotionEffectType.DARKNESS); }
-            case "glacier" -> { p.removePotionEffect(PotionEffectType.SLOWNESS); if (p.getLocation().getBlock().getType() == Material.POWDER_SNOW) effect(p, PotionEffectType.SPEED, 45, 0); }
-            case "crimson" -> { if (p.getHealth() <= p.getMaxHealth() * 0.4) effect(p, PotionEffectType.REGENERATION, 50, 0); }
-            case "toxin" -> p.removePotionEffect(PotionEffectType.POISON);
-            case "phantom" -> p.removePotionEffect(PotionEffectType.NAUSEA);
-            case "volt" -> { if (p.getWorld().hasStorm()) effect(p, PotionEffectType.SPEED, 45, 0); }
-            case "orbit" -> effect(p, PotionEffectType.JUMP_BOOST, 45, 0);
-            case "eclipse" -> { long time = p.getWorld().getTime(); if (time >= 13000 && time <= 23000) effect(p, PotionEffectType.STRENGTH, 45, 0); }
-            case "echo" -> { if (p.getLocation().getBlock().getType().name().contains("SCULK")) effect(p, PotionEffectType.RESISTANCE, 45, 0); }
+            case "tide" -> {
+                if (p.isInWater() || p.isSwimming()) {
+                    effect(p, PotionEffectType.DOLPHINS_GRACE, 50, 0);
+                    effect(p, PotionEffectType.WATER_BREATHING, 50, 0);
+                } else if (passiveReady(p, "tide-current", 12000L)) {
+                    if (p.getWorld().getBlockAt(feet).getType() == Material.BUBBLE_COLUMN) effect(p, PotionEffectType.CONDUIT_POWER, 60, 0);
+                }
+            }
+            case "gale" -> {
+                if (p.getVelocity().getY() < -0.45 && p.getFallDistance() > 3.0f
+                    && passiveReady(p, "gale-updraft", 9000L)) effect(p, PotionEffectType.SLOW_FALLING, 55, 0);
+            }
+            case "terra" -> {
+                // Knockback is handled at the damage event, not by a potion effect.
+            }
+            case "pyre" -> {
+                effect(p, PotionEffectType.FIRE_RESISTANCE, 50, 0);
+                if (p.getFireTicks() > 0) p.setFireTicks(Math.max(0, p.getFireTicks() - 12));
+            }
+            case "alloy" -> {
+                // Reactive plating is resolved on the first melee hit in the damage listener.
+            }
+            case "wraith" -> {
+                if (p.getLocation().getBlock().getLightLevel() <= 4 && p.isSneaking()
+                    && passiveReady(p, "wraith-shade", 18000L)) {
+                    effect(p, PotionEffectType.NIGHT_VISION, 60, 0);
+                }
+            }
+            case "flora" -> {
+                boolean fertile = ground == Material.GRASS_BLOCK || ground == Material.MOSS_BLOCK
+                    || ground == Material.ROOTED_DIRT || ground == Material.MUD
+                    || ground.name().endsWith("_LEAVES") || ground.name().contains("FLOWER");
+                if (fertile && p.getHealth() < p.getMaxHealth() && passiveReady(p, "flora-renewal", 8000L)) {
+                    heal(p, 2.0);
+                    particle(feet.clone().subtract(0, 0.3, 0), "HAPPY_VILLAGER", 4, 0.25, 0.08, 0.25, 0.01, g.rgb(), 1f);
+                }
+            }
+            case "rift" -> {
+                // Phase protection is granted at ender-pearl arrival.
+            }
+            case "chrono" -> {
+                // Cooldown theft is applied on a confirmed melee hit.
+            }
+            case "prism" -> {
+                // Projectile parry is resolved by the damage listener.
+            }
+            case "mire" -> {
+                if (ground == Material.MUD || ground == Material.SOUL_SAND || ground == Material.POWDER_SNOW) {
+                    effect(p, PotionEffectType.SPEED, 50, 0);
+                }
+            }
+            case "magma" -> {
+                if (p.getLocation().getBlock().getType() == Material.LAVA
+                    || p.getLocation().getBlock().getType() == Material.MAGMA_BLOCK) {
+                    effect(p, PotionEffectType.FIRE_RESISTANCE, 55, 0);
+                    p.setFireTicks(0);
+                }
+            }
+            case "cinder" -> {
+                p.removePotionEffect(PotionEffectType.BLINDNESS);
+                p.removePotionEffect(PotionEffectType.DARKNESS);
+            }
+            case "haze" -> {
+                // Still Mist concealment is triggered by crouching while stationary.
+            }
+            case "glacier" -> {
+                p.removePotionEffect(PotionEffectType.SLOWNESS);
+                if (p.getLocation().getBlock().getType() == Material.POWDER_SNOW) effect(p, PotionEffectType.SPEED, 50, 0);
+            }
+            case "crimson" -> {
+                // Blood Rebate triggers on a player elimination, not as a free regeneration loop.
+            }
+            case "vapor" -> {
+                // Soft Landing is applied after fall damage is calculated.
+            }
+            case "toxin" -> {
+                // Venomous Edge is attached to successful melee strikes.
+            }
+            case "phantom" -> {
+                p.removePotionEffect(PotionEffectType.NAUSEA);
+                p.removePotionEffect(PotionEffectType.DARKNESS);
+            }
+            case "volt" -> {
+                if (p.getWorld().hasStorm() && p.isSprinting()) effect(p, PotionEffectType.SPEED, 50, 0);
+            }
+            case "orbit" -> {
+                // Mass Anchor is handled by damage knockback dampening.
+            }
+            case "eclipse" -> {
+                long time = p.getWorld().getTime();
+                if ((time >= 13000 && time <= 23000 || feet.getBlock().getLightLevel() <= 4)
+                    && passiveReady(p, "eclipse-precision", 10000L)) {
+                    effect(p, PotionEffectType.STRENGTH, 50, 0);
+                }
+            }
+            case "echo" -> {
+                if (passiveReady(p, "echo-sonar", 8000L)) {
+                    Player nearest = Bukkit.getOnlinePlayers().stream()
+                        .filter(other -> other != p && other.getWorld() == p.getWorld()
+                            && other.getGameMode() != GameMode.SPECTATOR
+                            && !isTrusted(p, other))
+                        .min(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(feet)))
+                        .orElse(null);
+                    if (nearest != null && nearest.getLocation().distanceSquared(feet) <= 18 * 18) {
+                        double distance = Math.sqrt(nearest.getLocation().distanceSquared(feet));
+                        p.sendActionBar(Component.text("≋ SONAR CONTACT  /  " + nearest.getName() + "  •  " + Math.round(distance) + "m", TextColor.color(g.rgb()), TextDecoration.BOLD));
+                        p.playSound(p.getLocation(), "minecraft:block.note_block.bell", SoundCategory.PLAYERS, 0.35f, 0.65f);
+                    }
+                }
+            }
             case "decay" -> p.removePotionEffect(PotionEffectType.WITHER);
             default -> { }
         }
@@ -1751,10 +1887,10 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             case "chrono" -> {
                 if(slot==1){Deque<Snapshot> q=history.get(p.getUniqueId());Snapshot snap=q==null?null:q.stream().filter(x->System.currentTimeMillis()-x.at()>=3000&&System.currentTimeMillis()-x.at()<=6500).findFirst().orElse(null);if(snap!=null){Location old=p.getLocation().clone();safeTeleport(p,snap.location());heal(p,Math.max(0,Math.min(4,snap.health()-p.getHealth())));displayDome(old,Material.YELLOW_STAINED_GLASS,1.7,2,10,28);displayDome(p.getLocation(),Material.YELLOW_STAINED_GLASS,1.7,2,10,28);}effect(p,PotionEffectType.SPEED,55,1);play(p,"minecraft:block.note_block.chime",1f,1.3f);}
                 else if(slot==2){if(target==null){p.sendMessage(Component.text("Aim at an enemy to lock their time.",NamedTextColor.YELLOW));return;}temporaryCage(p,target,Material.YELLOW_STAINED_GLASS,60);potion(target,PotionEffectType.SLOWNESS,60,8);potion(target,PotionEffectType.JUMP_BOOST,60,128);potion(target,PotionEffectType.MINING_FATIGUE,60,3);play(p,"minecraft:block.amethyst_block.chime",1f,0.55f);}
-                else {Map<UUID,Location> positions=new HashMap<>();for(LivingEntity e:nearby(center,8,p)){positions.put(e.getUniqueId(),e.getLocation().clone());potion(e,PotionEffectType.SLOWNESS,90,8);potion(e,PotionEffectType.JUMP_BOOST,90,128);}displayDome(center,Material.LIGHT_BLUE_STAINED_GLASS,8,5,20,95);new BukkitRunnable(){public void run(){for(var entry:positions.entrySet()){Entity e=Bukkit.getEntity(entry.getKey());if(e instanceof LivingEntity le&&le.isValid()&&canAffect(p,le)){Location back=entry.getValue();if(back.getBlock().isPassable()&&back.clone().add(0,1,0).getBlock().isPassable())le.teleport(back);hit(p,le,12);}}}}.runTaskLater(this,80L);play(p,"minecraft:block.conduit.deactivate",1.1f,0.6f);}
+                else {Map<UUID,Location> positions=new HashMap<>();for(LivingEntity e:nearby(center,8,p)){positions.put(e.getUniqueId(),e.getLocation().clone());immobilize(e,90);}displayDome(center,Material.LIGHT_BLUE_STAINED_GLASS,8,5,20,95);new BukkitRunnable(){public void run(){for(var entry:positions.entrySet()){Entity e=Bukkit.getEntity(entry.getKey());if(e instanceof LivingEntity le&&le.isValid()&&canAffect(p,le)){Location back=entry.getValue();if(back.getBlock().isPassable()&&back.clone().add(0,1,0).getBlock().isPassable())le.teleport(back);hit(p,le,12);}}}}.runTaskLater(this,80L);play(p,"minecraft:block.conduit.deactivate",1.1f,0.6f);}
             }
             case "prism" -> {
-                if(slot==1){if(target==null){p.sendMessage(Component.text("Aim at a target before charging Shard Relay.",NamedTextColor.YELLOW));return;}for(int i=0;i<6;i++){final int n=i;Bukkit.getScheduler().runTaskLater(this,()->{if(!p.isOnline()||!target.isValid())return;displayProjectileAt(p,target.getLocation().add(0,1,0),Material.AMETHYST_BLOCK,6,1.0,0.9);hit(p,target,5.5);},i*3L);}play(p,"minecraft:block.amethyst_block.chime",1f,1.6f);}
+                if(slot==1){if(target==null){p.sendMessage(Component.text("Aim at a target before charging Shard Relay.",NamedTextColor.YELLOW));return;}for(int i=0;i<6;i++){final int n=i;Bukkit.getScheduler().runTaskLater(this,()->{if(!p.isOnline()||!target.isValid())return;displayProjectileAt(p,target.getLocation().add(0,1,0),Material.AMETHYST_BLOCK,30,0.85,4.0);},i*3L);}play(p,"minecraft:block.amethyst_block.chime",1f,1.6f);}
                 else if(slot==2){effect(p,PotionEffectType.RESISTANCE,100,1);effect(p,PotionEffectType.ABSORPTION,100,2);displayDome(p.getLocation().add(0,1,0),Material.AMETHYST_BLOCK,2,3,14,100);for(LivingEntity e:nearby(p.getLocation(),3,p)){push(p,e,1.1,0.35);}play(p,"minecraft:block.glass.break",1.1f,1.2f);}
                 else {for(int i=0;i<7;i++){double a=i*Math.PI*2/7;Location at=center.clone().add(Math.cos(a)*5,0,Math.sin(a)*5);animatedPylon(p,at,Material.AMETHYST_BLOCK,i*7L,9);}displayDome(center,Material.PURPLE_STAINED_GLASS,6,4,18,90);play(p,"minecraft:entity.ender_dragon.growl",1f,0.7f);}
             }
@@ -1781,7 +1917,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
             case "glacier" -> {
                 if(slot==1){displayProjectile(p,Material.PACKED_ICE,16,0.95,1.5,7,PotionEffectType.SLOWNESS,70,6);play(p,"minecraft:block.glass.hit",1f,0.7f);}
                 else if(slot==2){temporaryCage(p,p,Material.PACKED_ICE,90);displayDome(p.getLocation().add(0,1,0),Material.PACKED_ICE,1.8,2,12,90);effect(p,PotionEffectType.RESISTANCE,90,3);new BukkitRunnable(){int n=0;public void run(){if(!p.isOnline()||n++>=4){cancel();return;}heal(p,1.5);particle(p.getLocation().add(0,1,0),"SNOWFLAKE",8,0.25,0.35,0.25,0.01,0xBDEEFF,1f);}}.runTaskTimer(this,0L,18L);play(p,"minecraft:block.glass.break",1f,0.8f);}
-                else {for(LivingEntity e:nearby(center,7,p)){temporaryCage(p,e,Material.PACKED_ICE,80);potion(e,PotionEffectType.SLOWNESS,85,8);potion(e,PotionEffectType.JUMP_BOOST,85,128);}displayDome(center,Material.PACKED_ICE,6,4,18,90);Bukkit.getScheduler().runTaskLater(this,()->{for(LivingEntity e:nearby(center,7,p)){hit(p,e,14);push(p,e,1.2,0.6);}},75L);play(p,"minecraft:block.glass.break",1.2f,0.5f);}
+                else {for(LivingEntity e:nearby(center,7,p)){temporaryCage(p,e,Material.PACKED_ICE,80);immobilize(e,85);}displayDome(center,Material.PACKED_ICE,6,4,18,90);Bukkit.getScheduler().runTaskLater(this,()->{for(LivingEntity e:nearby(center,7,p)){hit(p,e,14);push(p,e,1.2,0.6);}},75L);play(p,"minecraft:block.glass.break",1.2f,0.5f);}
             }
             case "crimson" -> {
                 if(slot==1){if(target==null){p.sendMessage(Component.text("Aim at an enemy to attach Sanguine Thread.",NamedTextColor.YELLOW));return;}drawBeam(p.getEyeLocation(),target.getEyeLocation(),"DAMAGE_INDICATOR",0xB51235,20);new BukkitRunnable(){int n=0;public void run(){if(n++>=5||!target.isValid()){cancel();return;}hit(p,target,2.2);heal(p,0.65);}}.runTaskTimer(this,0L,10L);play(p,"minecraft:entity.player.hurt",1f,0.6f);}
@@ -1835,9 +1971,50 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
     private boolean hitAllowed(LivingEntity target, Player caster) { return canAffect(caster, target); }
 
     private void displayProjectileAt(Player owner, Location destination, Material material, int steps, double speed, double damage) {
-        Location start=owner.getEyeLocation(); Vector dir=destination.toVector().subtract(start.toVector()).normalize();
-        BlockDisplay display=displayBlock(start,material); if(display==null)return;
-        new BukkitRunnable(){int n=0;public void run(){if(n++>=steps||!display.isValid()||!owner.isOnline()){removeDisplay(display);cancel();return;}Location at=display.getLocation().add(dir.clone().multiply(speed));display.teleport(at);if(at.distanceSquared(destination)<2.2){hit(owner, destination.getWorld().getNearbyEntities(destination,1.5,1.5,1.5).stream().filter(e->e instanceof LivingEntity).map(e->(LivingEntity)e).filter(e->canAffect(owner,e)).findFirst().orElse(null),damage);removeDisplay(display);cancel();}}}.runTaskTimer(this,0L,1L);
+        if (destination == null || destination.getWorld() != owner.getWorld()) return;
+        Location start = owner.getEyeLocation().clone();
+        Vector delta = destination.toVector().subtract(start.toVector());
+        if (delta.lengthSquared() < 0.01) return;
+        Vector direction = delta.normalize();
+        BlockDisplay shard = displayBlock(start, material);
+        if (shard == null) return;
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!owner.isOnline() || !shard.isValid() || age++ >= steps) {
+                    removeDisplay(shard);
+                    cancel();
+                    return;
+                }
+                Location next = shard.getLocation().clone().add(direction.clone().multiply(speed));
+                if (!next.getBlock().isPassable() && next.distanceSquared(destination) > 2.25) {
+                    owner.getWorld().spawnParticle(Particle.BLOCK, next, 8, 0.12, 0.12, 0.12, Bukkit.createBlockData(material));
+                    removeDisplay(shard);
+                    cancel();
+                    return;
+                }
+                shard.teleport(next);
+                owner.getWorld().spawnParticle(Particle.BLOCK, next, 2, 0.025, 0.025, 0.025, Bukkit.createBlockData(material));
+                for (LivingEntity victim : nearby(next, 0.95, owner)) {
+                    if (victim.getLocation().distanceSquared(next) > 2.25) continue;
+                    hit(owner, victim, damage);
+                    push(owner, victim, 0.7, 0.18);
+                    owner.getWorld().spawnParticle(Particle.BLOCK,
+                        victim.getLocation().add(0, 0.9, 0), 12, 0.18, 0.22, 0.18,
+                        Bukkit.createBlockData(material));
+                    owner.getWorld().playSound(victim.getLocation(), "minecraft:block.amethyst_block.hit",
+                        SoundCategory.PLAYERS, 0.85f, 1.25f);
+                    removeDisplay(shard);
+                    cancel();
+                    return;
+                }
+                if (next.distanceSquared(destination) < 0.5) {
+                    // If the marked player moved out of the shard path, the shot harmlessly expires.
+                    removeDisplay(shard);
+                    cancel();
+                }
+            }
+        }.runTaskTimer(this, 0L, 1L);
     }
 
     private void performAbility(Player p, String id, int slot, LivingEntity target) {
@@ -2034,12 +2211,45 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         }}.runTaskLater(this, i * delay); }
     }
 
+    private void lockMovement(Player target, int durationTicks) {
+        if (target == null || !target.isOnline() || durationTicks <= 0) return;
+        long until = System.currentTimeMillis() + durationTicks * 50L;
+        movementLockUntil.merge(target.getUniqueId(), until, Math::max);
+        target.setVelocity(new Vector(0, 0, 0));
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onMovementLocked(PlayerMoveEvent event) {
+        if (event instanceof PlayerTeleportEvent) return;
+        Player player = event.getPlayer();
+        long until = movementLockUntil.getOrDefault(player.getUniqueId(), 0L);
+        if (until <= System.currentTimeMillis()) {
+            movementLockUntil.remove(player.getUniqueId());
+            return;
+        }
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        if (to == null) return;
+        if (from.getWorld() != to.getWorld()
+            || from.getX() != to.getX() || from.getY() != to.getY() || from.getZ() != to.getZ()) {
+            event.setTo(new Location(from.getWorld(), from.getX(), from.getY(), from.getZ(), to.getYaw(), to.getPitch()));
+            player.setVelocity(new Vector(0, 0, 0));
+        }
+    }
+
+    private void immobilize(LivingEntity entity, int durationTicks) {
+        if (entity == null || !entity.isValid()) return;
+        entity.setVelocity(new Vector(0, 0, 0));
+        if (entity instanceof Player player) lockMovement(player, durationTicks);
+        else potion(entity, PotionEffectType.SLOWNESS, durationTicks, 8);
+    }
+
     private void rootSnare(Player p, Location center, double radius, int duration, int rgb) {
         for (int i = 0; i < 16; i++) {
             double a = i * Math.PI * 2 / 16; Location at = center.clone().add(Math.cos(a) * radius, 0.1, Math.sin(a) * radius);
             particle(at, "CHERRY_LEAVES", 2, 0.04, 0.03, 0.04, 0.01, rgb, 1f); particle(at.clone().add(0, 0.65, 0), "HAPPY_VILLAGER", 1, 0, 0.12, 0, 0, 0x77E08C, 1f);
         }
-        for (LivingEntity e : nearby(center, radius, p)) { potion(e, PotionEffectType.SLOWNESS, duration, 8); potion(e, PotionEffectType.JUMP_BOOST, duration, 128); }
+        for (LivingEntity e : nearby(center, radius, p)) immobilize(e, duration);
     }
 
     private void singularity(Player p, Location center, double radius, int seconds, int rgb) {
@@ -2114,7 +2324,18 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
                 Entity attacker = by.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter ? shooter : by.getDamager();
                 if (attacker instanceof LivingEntity living) { living.setFireTicks(65); particle(living.getLocation().add(0, 1, 0), "FLAME", 8, 0.2, 0.3, 0.2, 0.01, 0xFF5A12, 1f); }
             }
-            if (state.id().equals("vapor") && event.getCause() == EntityDamageEvent.DamageCause.FALL) event.setDamage(event.getDamage() * 0.75);
+            if (state.id().equals("vapor") && event.getCause() == EntityDamageEvent.DamageCause.FALL) event.setDamage(event.getDamage() * 0.55);
+            if (state.id().equals("mire") && event instanceof EntityDamageByEntityEvent by) {
+                Entity attacker = by.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter ? shooter : by.getDamager();
+                if (attacker instanceof LivingEntity living && passiveReady(victim, "mire-silt", 9000L)) {
+                    living.setVelocity(living.getVelocity().multiply(0.72));
+                    particle(living.getLocation().add(0, 0.8, 0), "FALLING_DUST", 6, 0.18, 0.2, 0.18, 0.01, 0x60452E, 1f);
+                }
+            }
+            if (state.id().equals("haze") && victim.isSneaking() && passiveReady(victim, "haze-slip", 15000L)) {
+                conceal(victim, 38);
+                particle(victim.getLocation(), "CAMPFIRE_COSY_SMOKE", 14, 0.25, 0.4, 0.25, 0.01, 0xA6A6B8, 1f);
+            }
             if (state.id().equals("orbit") && event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK) event.setDamage(event.getDamage() * 0.92);
             if (state.id().equals("terra") && event instanceof EntityDamageByEntityEvent && victim.isOnGround()) {
                 Bukkit.getScheduler().runTask(this, () -> {
@@ -2151,7 +2372,12 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (!event.isSneaking()) return;
         GemState state = activeGem(event.getPlayer());
         if (state == null || !state.id().equals("haze") || state.pristine() == -3) return;
-        particle(event.getPlayer().getLocation().add(0, 0.7, 0), "CAMPFIRE_COSY_SMOKE", 5, 0.2, 0.25, 0.2, 0.01, 0xA6A6B8, 1f);
+        Player player = event.getPlayer();
+        if (passiveReady(player, "haze-still-mist", 10000L)) {
+            conceal(player, 40);
+            player.getWorld().playSound(player.getLocation(), "minecraft:block.fire.extinguish", SoundCategory.PLAYERS, 0.75f, 1.15f);
+            particle(player.getLocation().add(0, 1, 0), "CAMPFIRE_COSY_SMOKE", 20, 0.3, 0.55, 0.3, 0.015, 0xA6A6B8, 1f);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -2175,6 +2401,31 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (empoweredHits.remove(id) && state.id().equals("crimson")) {
             event.setDamage(event.getDamage() + 4.0); potion(target, PotionEffectType.WITHER, 75, 0);
             particle(target.getLocation().add(0, 1, 0), "DAMAGE_INDICATOR", 8, 0.2, 0.3, 0.2, 0.01, 0xB51235, 1f);
+        }
+        if (state.id().equals("chrono") && passiveReady(source, "chrono-theft", 10000L)) {
+            long now = System.currentTimeMillis();
+            cooldownUntil.replaceAll((key, until) -> key.startsWith(id + ":") ? Math.max(now, until - 4000L) : until);
+            source.sendActionBar(Component.text("◷ TIME STOLEN  /  4 seconds recovered", NamedTextColor.GOLD, TextDecoration.BOLD));
+            particle(source.getLocation().add(0, 1, 0), "END_ROD", 8, 0.22, 0.35, 0.22, 0.01, 0xE7C65B, 1f);
+        }
+        if (state.id().equals("toxin") && passiveReady(source, "toxin-venom", 8500L)) {
+            potion(target, PotionEffectType.POISON, 45, 0);
+            particle(target.getLocation().add(0, 0.9, 0), "ENTITY_EFFECT", 8, 0.15, 0.2, 0.15, 0.01, 0xA3F02B, 1f);
+        }
+        if (state.id().equals("decay") && passiveReady(source, "decay-mark", 10000L)) {
+            potion(target, PotionEffectType.WITHER, 50, 0);
+            particle(target.getLocation().add(0, 0.8, 0), "ASH", 10, 0.2, 0.25, 0.2, 0.01, 0x59405D, 1f);
+        }
+        if (state.id().equals("volt") && source.getWorld().hasStorm() && passiveReady(source, "volt-charge", 12000L)) {
+            event.setDamage(event.getDamage() + 1.0);
+            source.getWorld().strikeLightningEffect(target.getLocation());
+        }
+        if (state.id().equals("eclipse") && passiveReady(source, "eclipse-strike", 10000L)) {
+            long time = source.getWorld().getTime();
+            if ((time >= 13000 && time <= 23000) || source.getLocation().getBlock().getLightLevel() <= 4) {
+                event.setDamage(event.getDamage() + 1.5);
+                particle(target.getLocation().add(0, 1, 0), "SQUID_INK", 12, 0.2, 0.35, 0.2, 0.01, 0x17121F, 1f);
+            }
         }
         if (state.id().equals("crimson") && bloodFrenzyUntil.getOrDefault(id, 0L) > System.currentTimeMillis()) {
             event.setDamage(event.getDamage() + 1.5); Bukkit.getScheduler().runTask(this, () -> { if (source.isOnline()) heal(source, 1.0); });
