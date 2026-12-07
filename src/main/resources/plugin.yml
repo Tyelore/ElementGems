@@ -1,26 +1,26 @@
 name: ElementGems
-version: 3.0.0
+version: 4.0.0
 main: com.elementalgems.ElementalGemsPlugin
 api-version: '26.1'
 author: Tyelore
-description: 24 unique elemental gems with animated terrain abilities, charge bars, trust protection and PvP progression.
+description: 24 distinct elemental relics with unique animated powers, passives, PvP progression and trust protection.
 commands:
   gem:
-    description: ElementGems command atlas, codex and administrator tools.
+    description: ElementGems command atlas, elemental codex and administrator tools.
     aliases: [gems, blissgems]
     usage: /gems [help|menu|list|info|status|recipes]
   ability:
-    description: Cast the ability in your offhand gem.
+    description: Cast ability one or two from the gem in your offhand.
     usage: /ability <1|2>
   ultimate:
-    description: Cast the ultimate in your offhand Tier III gem.
+    description: Cast your unlocked Tier III ultimate.
     usage: /ultimate
   trust:
-    description: Protect a player from your gem abilities.
+    description: Prevent your gem abilities from affecting a player.
     usage: /trust <player>
     aliases: [egtrust]
   trustlist:
-    description: List players you trust.
+    description: Display the players you trust.
     usage: /trustlist
     aliases: [egtrustlist]
   untrust:
@@ -28,9 +28,9 @@ commands:
     usage: /untrust <player>
     aliases: [eguntrust]
   toggle:
-    description: Toggle ElementGems ability chat notices.
+    description: Toggle ElementGems ability announcements in chat.
     usage: /toggle ability
 permissions:
   elementgems.admin:
-    description: Gives access to ElementGems administrative commands.
+    description: Access ElementGems administrative commands and hidden recipe details.
     default: op

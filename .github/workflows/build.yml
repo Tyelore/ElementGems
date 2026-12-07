@@ -1,9 +1,13 @@
-
 name: Build ElementGems
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'overhaul/**'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
