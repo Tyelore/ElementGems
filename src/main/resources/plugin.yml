@@ -1,20 +1,21 @@
-name: ElementalGems
-version: 2.0.0
+name: ElementGems
+version: 2.1.0
 main: com.elementalgems.ElementalGemsPlugin
 api-version: '26.1'
-description: 24 progression-based Elemental Bliss Gems with tiers, Pristine durability, utilities and abilities.
+author: Tyelore
+description: 24 custom elemental Bliss-style gems with unique abilities, tiers, passives, HUD and GUI.
 commands:
   gem:
-    description: Manage, inspect, equip and craft with ElementGems.
-    usage: /gem <list|give|item|equip|unequip|info|status|recipes|nocooldown>
+    description: ElementGems command atlas, codex and administrator tools.
     aliases: [gems, blissgems]
+    usage: /gems [help|menu|list|info|status|recipes]
   ability:
-    description: Cast unlocked main ability 1 or 2.
+    description: Cast the ability in your offhand gem.
     usage: /ability <1|2>
   ultimate:
-    description: Cast your unlocked gem ultimate.
+    description: Cast the ultimate in your offhand Tier III gem.
     usage: /ultimate
 permissions:
   elementgems.admin:
-    description: Allows administrative ElementGems commands and no-cooldown control.
+    description: Gives access to ElementGems administrative commands.
     default: op
