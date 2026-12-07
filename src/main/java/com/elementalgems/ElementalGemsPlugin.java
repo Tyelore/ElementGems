@@ -403,7 +403,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         if (sub.equals("status")) {
             if (!(sender instanceof Player p)) { sender.sendMessage("Players only."); return true; }
             GemState state = activeGem(p);
-            if (state == null) { p.sendMessage(Component.text("Place one Bliss Gem in your offhand to activate it.", NamedTextColor.YELLOW)); return true; }
+            if (state == null) { p.sendMessage(Component.text("Place one Element Gem in your offhand to activate it.", NamedTextColor.YELLOW)); return true; }
             Gem g = findGem(state.id());
             p.sendMessage(Component.text(g.symbol() + " " + g.name() + "  •  Tier " + roman(state.tier()) + "  •  Pristine " + state.pristine(), TextColor.color(g.rgb())));
             p.sendMessage(Component.text("Passive: " + g.passiveName() + " — " + g.passiveDescription(), NamedTextColor.GRAY));
@@ -781,7 +781,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         event.setCancelled(true);
         if (utility == Utility.TRADER) { spawnTrader(p); consumeMainHand(p); return; }
         ItemStack offhand = p.getInventory().getItemInOffHand(); GemState state = activeGem(p);
-        if (state == null) { p.sendMessage(Component.text("Place a Bliss Gem in your offhand first.", NamedTextColor.RED)); return; }
+        if (state == null) { p.sendMessage(Component.text("Place a Element Gem in your offhand first.", NamedTextColor.RED)); return; }
         boolean applied = switch (utility) {
             case UPGRADER -> applyUpgrader(p, offhand, state);
             case ENERGY -> applyEnergy(p, offhand, state);
@@ -861,7 +861,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent event) {
-        if (isGem(event.getItemDrop().getItemStack())) { event.setCancelled(true); event.getPlayer().sendActionBar(Component.text("Your Bliss Gem is bound and cannot be dropped.", NamedTextColor.RED)); }
+        if (isGem(event.getItemDrop().getItemStack())) { event.setCancelled(true); event.getPlayer().sendActionBar(Component.text("Your Element Gem is bound and cannot be dropped.", NamedTextColor.RED)); }
     }
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent event) {
@@ -1286,7 +1286,7 @@ public final class ElementalGemsPlugin extends JavaPlugin implements Listener, T
         private void cast(Player p, int slot) {
         ItemStack offhand = p.getInventory().getItemInOffHand();
         GemState state = stateOf(offhand);
-        if (state == null) { p.sendActionBar(Component.text("Hold a Bliss Gem in your OFFHAND to use its powers.", NamedTextColor.RED)); return; }
+        if (state == null) { p.sendActionBar(Component.text("Hold a Element Gem in your OFFHAND to use its powers.", NamedTextColor.RED)); return; }
         Gem g = findGem(state.id());
         if (state.pristine() == -3) { p.sendActionBar(Component.text("✕ GEM BROKEN  /  Restoration Core required", NamedTextColor.RED)); return; }
         if (slot == 2 && state.tier() < 2) { p.sendActionBar(Component.text("Ability II is locked. Use an Upgrader.", NamedTextColor.YELLOW)); return; }
