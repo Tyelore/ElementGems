@@ -1,9 +1,9 @@
 name: ElementGems
-version: 3.0.0
+version: 4.0.0
 main: com.elementalgems.ElementalGemsPlugin
 api-version: '26.1'
 author: Tyelore
-description: 24 unique elemental gems with animated terrain abilities, charge bars, trust protection and PvP progression.
+description: 24 unique elemental gems with kinetic abilities, overhead ultimate indicator, charge bars, trust and PvP progression.
 commands:
   gem:
     description: ElementGems command atlas, codex and administrator tools.
