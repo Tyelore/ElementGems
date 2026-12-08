@@ -1,14 +1,17 @@
-# ElementGems 3.0.0 configuration
+# ElementGems 4.0.0 configuration
 # Gems can only be carried in normal player storage slots or offhand.
 default-gem-limit: 1
 limits: {}
+
+# Overhead indicator shown above Tier III players when their Ultimate is ready.
+overhead-ultimate:
+  enabled: true
+  height-offset: 2.38
 
 # Temporary terrain edits restore original block states automatically.
 terrain-effects:
   enabled: true
   duration-seconds: 12
-  # WorldGuard and GriefPrevention are checked when detected. Known other claim plugins
-  # disable real block edits until a dedicated integration is provided.
   fail-closed-on-unknown-protection-plugin: true
 
 # Desired final health-point damage after armor + Protection enchantment mitigation.
