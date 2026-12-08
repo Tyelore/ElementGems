@@ -1,24 +1,22 @@
-# ElementGems 4.0.0 configuration
-# Gems can only be carried in normal player storage slots or offhand.
+# ElementGems 5.0.0 configuration
 default-gem-limit: 1
 limits: {}
 
-# Overhead indicator shown above Tier III players when their Ultimate is ready.
+# Subtle overhead mark shown only when Tier III ultimate is ready
 overhead-ultimate:
   enabled: true
-  height-offset: 2.38
+  height-offset: 2.32
 
-# Temporary terrain edits restore original block states automatically.
+# Temporary terrain edits (used sparingly for tactical cover/traps) restore cleanly
 terrain-effects:
   enabled: true
-  duration-seconds: 12
+  duration-seconds: 8
   fail-closed-on-unknown-protection-plugin: true
 
-# Desired final health-point damage after armor + Protection enchantment mitigation.
+# Final health damage target after armor + protection mitigation
 combat:
   min-normal-hit-health: 4.0
-  max-single-hit-health: 10.0
-  global-cooldown-milliseconds: 1200
+  max-single-hit-health: 9.5
+  global-cooldown-milliseconds: 900
 
-# Trust UUID lists are stored under this section automatically.
 trusted: {}
