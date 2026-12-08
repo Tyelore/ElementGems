@@ -6,11 +6,11 @@
 
     <groupId>com.elementalgems</groupId>
     <artifactId>ElementGems</artifactId>
-    <version>4.0.0</version>
+    <version>5.0.0</version>
     <packaging>jar</packaging>
 
     <name>ElementGems</name>
-    <description>24 unique elemental gems, kinetic &amp; domain abilities, overhead ult display, trust and PvP progression.</description>
+    <description>Overhauled elemental relics with kinetic choreography, parries, chains, domains, and progression.</description>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
